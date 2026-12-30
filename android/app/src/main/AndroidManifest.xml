@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Optional: lets QuietShield recognise saved contacts so they always ring. -->
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
+
+    <!-- Android 13+: needed only for the silent "blocked call" summary. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!--
+      READ_CALL_LOG is intentionally NOT requested. QuietShield keeps its own
+      screening log, which is all it needs and keeps Play Store review simple.
+    -->
+
+    <application
+        android:name=".QuietShieldApplication"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.QuietShield">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:launchMode="singleTask"
+            android:theme="@style/Theme.QuietShield"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!--
+          The system binds to this service once the user grants ROLE_CALL_SCREENING.
+          BIND_SCREENING_SERVICE is enforced by the platform, not by us.
+        -->
+        <service
+            android:name=".service.QuietShieldScreeningService"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_SCREENING_SERVICE">
+            <intent-filter>
+                <action android:name="android.telecom.CallScreeningService" />
+            </intent-filter>
+        </service>
+    </application>
+
+</manifest>
