@@ -1,0 +1,93 @@
+{
+  "version": "2026.12.1",
+  "updated": "2026-12-28",
+  "note": "Sample seed data bundled so QuietShield works offline out of the box. In production this is replaced by a daily-synced, hashed database.",
+  "numbers": [
+    {
+      "number": "+918045219201",
+      "score": 96,
+      "categories": ["LOAN_SCAM"],
+      "reports": 428,
+      "location": "Bengaluru, India"
+    },
+    {
+      "number": "+911409133820",
+      "score": 92,
+      "categories": ["TELEMARKETER"],
+      "reports": 156,
+      "location": "India"
+    },
+    {
+      "number": "+917012345678",
+      "score": 94,
+      "categories": ["FRAUD"],
+      "reports": 311,
+      "location": "Maharashtra, India"
+    },
+    {
+      "number": "+919000123456",
+      "score": 90,
+      "categories": ["ROBOCALL"],
+      "reports": 87,
+      "location": "India"
+    },
+    {
+      "number": "+919876500001",
+      "score": 89,
+      "categories": ["PREMIUM"],
+      "reports": 45,
+      "location": "India"
+    },
+    {
+      "number": "+914041234567",
+      "score": 86,
+      "categories": ["TELEMARKETER"],
+      "reports": 129,
+      "location": "Hyderabad, India"
+    },
+    {
+      "number": "+12025550143",
+      "score": 98,
+      "categories": ["FRAUD", "PHISHING"],
+      "reports": 1024,
+      "location": "United States"
+    },
+    {
+      "number": "+447700900123",
+      "score": 91,
+      "categories": ["PHISHING"],
+      "reports": 240,
+      "location": "United Kingdom"
+    },
+    {
+      "number": "+61280001234",
+      "score": 88,
+      "categories": ["ROBOCALL"],
+      "reports": 63,
+      "location": "Australia"
+    }
+  ],
+  "prefixes": [
+    {
+      "prefix": "140",
+      "score": 95,
+      "categories": ["TELEMARKETER"],
+      "reports": 0,
+      "location": "India"
+    },
+    {
+      "prefix": "1900",
+      "score": 92,
+      "categories": ["PREMIUM"],
+      "reports": 0,
+      "location": "United States"
+    },
+    {
+      "prefix": "0900",
+      "score": 90,
+      "categories": ["PREMIUM"],
+      "reports": 0,
+      "location": "Premium-rate series"
+    }
+  ]
+}

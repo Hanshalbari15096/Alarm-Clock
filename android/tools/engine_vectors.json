@@ -1,0 +1,300 @@
+{
+  "note": "Decision vectors for the on-device spam engine. check_vectors.py validates these against the weights in SpamEngine.kt; gen_engine_tests.py writes the JVM unit test from the same file so the two never drift.",
+  "cases": [
+    {
+      "name": "saved contact always rings",
+      "number": "+919812345678",
+      "isContact": true,
+      "expected": {
+        "verdict": "ALLOW",
+        "score": 0,
+        "reasons": [
+          "CONTACT"
+        ]
+      }
+    },
+    {
+      "name": "personal allowlist rings even for an unknown number",
+      "number": "+919812345679",
+      "allowlist": [
+        "+919812345679"
+      ],
+      "expected": {
+        "verdict": "ALLOW",
+        "score": 0,
+        "reasons": [
+          "ALLOWLIST"
+        ]
+      }
+    },
+    {
+      "name": "personal blocklist hangs up with a perfect score",
+      "number": "+919812345680",
+      "blocklist": [
+        "9812345680"
+      ],
+      "expected": {
+        "verdict": "REJECT",
+        "score": 100,
+        "reasons": [
+          "BLOCKLIST"
+        ]
+      }
+    },
+    {
+      "name": "exact spam database hit is rejected",
+      "number": "+918045219201",
+      "expected": {
+        "verdict": "REJECT",
+        "score": 96,
+        "reasons": [
+          "KNOWN_SPAM"
+        ]
+      }
+    },
+    {
+      "name": "telemarketing prefix hit is rejected",
+      "number": "+911409199999",
+      "expected": {
+        "verdict": "REJECT",
+        "score": 95,
+        "reasons": [
+          "SPAM_PREFIX"
+        ]
+      }
+    },
+    {
+      "name": "premium-rate prefix hit is rejected",
+      "number": "1900123456",
+      "expected": {
+        "verdict": "REJECT",
+        "score": 92,
+        "reasons": [
+          "SPAM_PREFIX"
+        ]
+      }
+    },
+    {
+      "name": "database hit is ignored when its category filter is off",
+      "number": "+918045219201",
+      "settings": {
+        "filterHighRisk": false
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "score": 12,
+        "reasons": [
+          "UNKNOWN_CALLER",
+          "FILTERED_CATEGORY"
+        ]
+      }
+    },
+    {
+      "name": "failed caller-ID verification plus neighbour spoofing is rejected",
+      "number": "+919876523456",
+      "ownNumber": "+919876543210",
+      "verification": "FAILED",
+      "expected": {
+        "verdict": "REJECT",
+        "score": 76,
+        "reasons": [
+          "UNKNOWN_CALLER",
+          "VERIFICATION_FAILED",
+          "NEIGHBOUR_SPOOF"
+        ]
+      }
+    },
+    {
+      "name": "a second call from the same number is allowed through",
+      "number": "+919876523456",
+      "ownNumber": "+919876543210",
+      "verification": "FAILED",
+      "recentCalls": 1,
+      "expected": {
+        "verdict": "ALLOW",
+        "score": 46,
+        "reasons": [
+          "UNKNOWN_CALLER",
+          "VERIFICATION_FAILED",
+          "NEIGHBOUR_SPOOF",
+          "REPEAT_CALLER"
+        ]
+      }
+    },
+    {
+      "name": "repeat-caller passthrough can be switched off",
+      "number": "+919876523456",
+      "ownNumber": "+919876543210",
+      "verification": "FAILED",
+      "recentCalls": 1,
+      "settings": {
+        "allowRepeatCallers": false
+      },
+      "expected": {
+        "verdict": "REJECT",
+        "score": 76,
+        "reasons": [
+          "VERIFICATION_FAILED",
+          "NEIGHBOUR_SPOOF"
+        ]
+      }
+    },
+    {
+      "name": "carrier-verified caller is trusted",
+      "number": "+919812347777",
+      "verification": "PASSED",
+      "expected": {
+        "verdict": "ALLOW",
+        "score": 0,
+        "reasons": [
+          "VERIFICATION_PASSED"
+        ]
+      }
+    },
+    {
+      "name": "sequential digits score as a machine dialler",
+      "number": "+911234567890",
+      "expected": {
+        "verdict": "ALLOW",
+        "score": 42,
+        "reasons": [
+          "UNKNOWN_CALLER",
+          "SEQUENTIAL_DIGITS"
+        ]
+      }
+    },
+    {
+      "name": "impossible number stays below a balanced threshold",
+      "number": "12345",
+      "settings": {
+        "threshold": 50
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "score": 46,
+        "reasons": [
+          "UNKNOWN_CALLER",
+          "IMPLAUSIBLE"
+        ]
+      }
+    },
+    {
+      "name": "impossible number plus failed verification is rejected",
+      "number": "12345",
+      "verification": "FAILED",
+      "expected": {
+        "verdict": "REJECT",
+        "score": 84,
+        "reasons": [
+          "IMPLAUSIBLE",
+          "VERIFICATION_FAILED"
+        ]
+      }
+    },
+    {
+      "name": "strict sensitivity lets the same call ring",
+      "number": "+919876523456",
+      "ownNumber": "+919876543210",
+      "verification": "FAILED",
+      "settings": {
+        "threshold": 95
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "score": 76,
+        "reasons": [
+          "VERIFICATION_FAILED",
+          "NEIGHBOUR_SPOOF"
+        ]
+      }
+    },
+    {
+      "name": "silence mode does not hang up",
+      "number": "+918045219201",
+      "settings": {
+        "action": "SILENCE"
+      },
+      "expected": {
+        "verdict": "SILENCE",
+        "score": 96,
+        "reasons": [
+          "KNOWN_SPAM"
+        ]
+      }
+    },
+    {
+      "name": "warn mode lets the call ring and flags it",
+      "number": "+918045219201",
+      "settings": {
+        "action": "WARN"
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "score": 96,
+        "reasons": [
+          "KNOWN_SPAM"
+        ],
+        "warned": true
+      }
+    },
+    {
+      "name": "master switch off means nothing is touched",
+      "number": "+918045219201",
+      "settings": {
+        "protectionEnabled": false
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "score": 0,
+        "reasons": [
+          "PROTECTION_OFF"
+        ]
+      }
+    },
+    {
+      "name": "quiet hours lift an unknown caller to the threshold",
+      "number": "+919822556622",
+      "withinQuietHours": true,
+      "settings": {
+        "quietHoursEnabled": true
+      },
+      "expected": {
+        "verdict": "REJECT",
+        "score": 75,
+        "reasons": [
+          "UNKNOWN_CALLER",
+          "QUIET_HOURS"
+        ]
+      }
+    },
+    {
+      "name": "international caller scores but stays allowed",
+      "number": "+12025550199",
+      "ownNumber": "+919876543210",
+      "settings": {
+        "filterInternational": true
+      },
+      "expected": {
+        "verdict": "ALLOW",
+        "score": 28,
+        "reasons": [
+          "UNKNOWN_CALLER",
+          "INTERNATIONAL"
+        ]
+      }
+    },
+    {
+      "name": "burst calling scores as an auto-dialler",
+      "number": "+919822556611",
+      "recentCalls": 3,
+      "expected": {
+        "verdict": "ALLOW",
+        "score": 34,
+        "reasons": [
+          "UNKNOWN_CALLER",
+          "BURST"
+        ]
+      }
+    }
+  ]
+}

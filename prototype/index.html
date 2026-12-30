@@ -1,0 +1,1177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>QuietShield — interactive prototype</title>
+<style>
+  :root {
+    --navy: #1b1638;
+    --navy-deep: #120e2a;
+    --indigo: #4f46e5;
+    --indigo-deep: #3730a3;
+    --lavender: #eef0ff;
+    --green: #10b981;
+    --green-soft: #d9f7ec;
+    --green-deep: #047857;
+    --red: #ef4444;
+    --red-soft: #fde7e7;
+    --red-deep: #b91c1c;
+    --amber: #f97316;
+    --amber-soft: #ffedd5;
+    --amber-deep: #c2410c;
+    --screen: #f6f6fb;
+    --card: #ffffff;
+    --ink: #111827;
+    --ink-soft: #6b7280;
+    --ink-faint: #9ca3af;
+    --hairline: #e5e7eb;
+    --track: #ececf2;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: radial-gradient(circle at 20% 0%, #e9e9f6 0%, #dedeec 40%, #d3d3e4 100%);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: var(--ink);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 40px;
+    padding: 32px 20px;
+  }
+
+  .phone {
+    position: relative;
+    width: 390px;
+    height: 844px;
+    background: var(--screen);
+    border-radius: 46px;
+    box-shadow: 0 40px 80px -20px rgba(20, 16, 45, .42), 0 0 0 11px #10101c, 0 0 0 13px #2a2a3c;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    flex: 0 0 auto;
+  }
+
+  .statusbar {
+    height: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 26px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #fff;
+    background: var(--navy);
+    flex: 0 0 auto;
+  }
+  .statusbar.light { color: var(--ink); background: var(--screen); }
+  .statusbar .icons { display: flex; gap: 6px; align-items: center; font-size: 11px; letter-spacing: -1px; }
+
+  .viewport { flex: 1 1 auto; overflow-y: auto; overflow-x: hidden; position: relative; }
+  .viewport::-webkit-scrollbar { width: 0; }
+
+  /* ---------- header ---------- */
+  .hero {
+    background: linear-gradient(160deg, var(--navy) 0%, var(--navy-deep) 100%);
+    padding: 6px 18px 20px;
+    border-bottom-left-radius: 26px;
+    border-bottom-right-radius: 26px;
+  }
+  .hero-row { display: flex; align-items: center; gap: 8px; color: #fff; }
+  .hero-title { font-size: 20px; font-weight: 800; flex: 1; letter-spacing: -.2px; }
+  .hero-icon { opacity: .78; }
+  .status-pill {
+    display: inline-flex; align-items: center; gap: 7px;
+    margin-top: 14px;
+    background: rgba(255, 255, 255, .13);
+    color: rgba(255, 255, 255, .94);
+    font-size: 12px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .status-pill .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+
+  .topbar {
+    background: linear-gradient(160deg, var(--navy) 0%, var(--navy-deep) 100%);
+    padding: 0 8px 16px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .topbar .back {
+    width: 40px; height: 40px; border-radius: 50%;
+    display: grid; place-items: center; color: #fff; cursor: pointer; font-size: 20px;
+  }
+  .topbar h1 { flex: 1; margin: 0; font-size: 18px; font-weight: 800; color: #fff; }
+  .topbar .trail { width: 40px; text-align: center; color: #fff; opacity: .8; cursor: pointer; }
+
+  /* ---------- generic blocks ---------- */
+  .content { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+  .card {
+    background: var(--card);
+    border-radius: 22px;
+    padding: 18px;
+    box-shadow: 0 2px 10px rgba(17, 24, 39, .04);
+  }
+  .section-label {
+    font-size: 11px; font-weight: 800; letter-spacing: .09em;
+    text-transform: uppercase; color: var(--ink-faint);
+    padding: 4px 4px 0;
+  }
+  .row { display: flex; align-items: center; gap: 12px; }
+  .col { display: flex; flex-direction: column; }
+  .grow { flex: 1; }
+  .muted { color: var(--ink-soft); font-size: 12px; line-height: 1.45; }
+  .tiny { color: var(--ink-faint); font-size: 11px; }
+  .h2 { font-size: 16px; font-weight: 800; margin: 0; }
+  .h3 { font-size: 15px; font-weight: 700; margin: 0; }
+  .divider { height: 1px; background: var(--hairline); margin: 12px 0; }
+
+  .shield {
+    width: 92px; height: 92px; border-radius: 50%;
+    background: rgba(16, 185, 129, .13);
+    display: grid; place-items: center; margin: 0 auto;
+  }
+  .shield .inner {
+    width: 66px; height: 66px; border-radius: 50%;
+    background: linear-gradient(180deg, #10b981, #059669);
+    display: grid; place-items: center; color: #fff; font-size: 26px;
+  }
+
+  .switch {
+    width: 50px; height: 30px; border-radius: 999px; background: var(--track);
+    position: relative; cursor: pointer; transition: background .18s ease; flex: 0 0 auto;
+    border: none;
+  }
+  .switch::after {
+    content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px;
+    border-radius: 50%; background: #fff; transition: transform .18s ease;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .25);
+  }
+  .switch.on { background: var(--green); }
+  .switch.on::after { transform: translateX(20px); }
+  .switch.small { width: 42px; height: 25px; }
+  .switch.small::after { width: 19px; height: 19px; }
+  .switch.small.on::after { transform: translateX(17px); }
+
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 18px; }
+  .stat { border-radius: 18px; padding: 16px 10px; text-align: center; }
+  .stat .value { font-size: 28px; font-weight: 800; line-height: 1.1; }
+  .stat .label { font-size: 11.5px; color: var(--ink-soft); margin-top: 2px; }
+  .stat.green { background: var(--green-soft); }
+  .stat.green .value { color: var(--green-deep); }
+  .stat.grey { background: var(--track); }
+
+  .pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    border-radius: 999px; padding: 6px 12px;
+    font-size: 11.5px; font-weight: 700; white-space: nowrap;
+  }
+  .pill.red { background: var(--red-soft); color: var(--red-deep); }
+  .pill.amber { background: var(--amber-soft); color: var(--amber-deep); }
+  .pill.green { background: var(--green-soft); color: var(--green-deep); }
+  .pill.indigo { background: var(--lavender); color: var(--indigo-deep); }
+  .pill.grey { background: var(--track); color: var(--ink-soft); }
+  .pill.solid { background: var(--indigo); color: #fff; }
+
+  .call-row {
+    display: flex; align-items: center; gap: 12px; padding: 12px;
+    border-radius: 16px; background: #fff; cursor: pointer;
+    box-shadow: 0 2px 8px rgba(17, 24, 39, .04);
+  }
+  .call-row:active { transform: scale(.995); }
+  .avatar { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; flex: 0 0 auto; font-size: 16px; }
+  .avatar.red { background: var(--red-soft); color: var(--red-deep); }
+  .avatar.green { background: var(--lavender); color: var(--indigo); }
+  .call-name { font-size: 14.5px; font-weight: 700; }
+  .call-sub { font-size: 11.5px; color: var(--ink-soft); margin-top: 2px; }
+
+  .btn {
+    border: none; border-radius: 14px; padding: 14px 16px; font-size: 14px; font-weight: 700;
+    cursor: pointer; width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px;
+    font-family: inherit;
+  }
+  .btn.primary { background: var(--indigo); color: #fff; }
+  .btn.ghost { background: transparent; color: var(--green-deep); border: 1.5px solid var(--green); }
+  .btn.outline { background: var(--lavender); color: var(--indigo); border: none; }
+  .btn.tiny-btn { width: auto; padding: 9px 14px; font-size: 12px; border-radius: 12px; }
+  .btn:active { transform: translateY(1px); }
+
+  .radio-card {
+    display: flex; align-items: center; gap: 10px; padding: 14px 12px;
+    border-radius: 18px; background: #fff; border: 1.5px solid var(--hairline); cursor: pointer;
+  }
+  .radio-card.selected { background: var(--lavender); border-color: var(--indigo); }
+  .radio-dot {
+    width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--ink-faint);
+    flex: 0 0 auto; display: grid; place-items: center;
+  }
+  .radio-card.selected .radio-dot { border-color: var(--indigo); }
+  .radio-card.selected .radio-dot::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--indigo); }
+
+  .toggle-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; }
+  .toggle-row + .toggle-row { border-top: 1px solid var(--hairline); }
+  .icon-chip { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; flex: 0 0 auto; font-size: 17px; }
+
+  input[type="range"] { -webkit-appearance: none; width: 100%; height: 4px; border-radius: 4px; background: var(--track); outline: none; }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%;
+    background: var(--indigo); border: 3px solid #fff; box-shadow: 0 1px 5px rgba(79, 70, 229, .5); cursor: pointer;
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 18px; height: 18px; border-radius: 50%; background: var(--indigo); border: 3px solid #fff; cursor: pointer;
+  }
+  .slider-labels { display: flex; justify-content: space-between; font-size: 11px; color: var(--ink-soft); margin-top: 6px; }
+
+  .field {
+    width: 100%; border: 1.5px solid var(--hairline); border-radius: 14px;
+    padding: 13px 14px; font-size: 14px; font-family: inherit; color: var(--ink);
+    background: #fff; outline: none;
+  }
+  .field:focus { border-color: var(--indigo); }
+
+  .score-ring { display: grid; place-items: center; margin: 4px auto 0; position: relative; width: 190px; height: 190px; }
+  .score-ring svg { transform: rotate(-90deg); }
+  .score-center { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; }
+  .score-value { font-size: 50px; font-weight: 800; line-height: 1; }
+  .score-suffix { font-size: 14px; color: var(--ink-faint); font-weight: 600; }
+  .score-caption { font-size: 12.5px; font-weight: 800; margin-top: 4px; }
+
+  .timeline-item { display: flex; gap: 10px; align-items: flex-start; }
+  .timeline-item + .timeline-item { margin-top: 14px; }
+  .timeline-icon { width: 20px; text-align: center; font-size: 14px; line-height: 1.3; }
+  .timeline-title { font-size: 13.5px; font-weight: 700; }
+  .timeline-body { font-size: 11.5px; color: var(--ink-soft); line-height: 1.45; margin-top: 1px; }
+
+  .reason-row { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--ink-soft); padding: 4px 0; }
+  .reason-row .pts { font-weight: 800; }
+  .reason-row .pts.up { color: var(--red); }
+  .reason-row .pts.down { color: var(--green); }
+
+  .banner {
+    position: absolute; left: 12px; right: 12px; top: 8px; z-index: 5;
+    background: var(--lavender); border: 1px solid #dcdcfb;
+    border-radius: 14px; padding: 12px 14px;
+    display: flex; align-items: center; gap: 9px;
+    font-size: 12.5px; color: var(--indigo-deep); font-weight: 600;
+    box-shadow: 0 10px 24px -10px rgba(55, 48, 163, .45);
+    animation: drop .22s ease;
+  }
+  .banner .x { margin-left: auto; color: var(--ink-faint); cursor: pointer; font-weight: 700; }
+  @keyframes drop { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+
+  .nav {
+    flex: 0 0 auto; display: flex; background: #fff; border-top: 1px solid var(--hairline);
+    padding: 8px 4px 18px;
+  }
+  .nav button {
+    flex: 1; background: none; border: none; font-family: inherit; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    font-size: 10.5px; font-weight: 600; color: var(--ink-soft); padding: 4px 0;
+  }
+  .nav button .glyph { font-size: 18px; line-height: 1; }
+  .nav button.active { color: var(--indigo); }
+
+  .notes { max-width: 380px; color: #33334d; }
+  .notes h2 { font-size: 19px; margin: 0 0 4px; letter-spacing: -.3px; }
+  .notes .lede { font-size: 13px; color: #5a5a75; line-height: 1.55; margin: 0 0 18px; }
+  .notes ol { margin: 0; padding-left: 18px; font-size: 12.5px; line-height: 1.7; color: #4a4a66; }
+  .notes code { background: #e7e7f2; padding: 1px 5px; border-radius: 5px; font-size: 11.5px; }
+  .legend { margin-top: 18px; font-size: 11.5px; color: #6b6b85; }
+  @media (max-width: 880px) { .notes { max-width: 390px; } body { gap: 22px; } }
+</style>
+</head>
+<body>
+
+<div class="phone">
+  <div class="statusbar" id="statusbar">
+    <span>9:41</span>
+    <span class="icons">●●● ᯤ ▮</span>
+  </div>
+  <div class="viewport" id="viewport">
+    <div id="screen"></div>
+    <div id="banner-slot"></div>
+  </div>
+  <nav class="nav" id="nav"></nav>
+</div>
+
+<aside class="notes">
+  <h2>QuietShield — interactive prototype</h2>
+  <p class="lede">
+    A clickable version of the three screens, running the same scoring rules as
+    <code>SpamEngine.kt</code>. Android blocks call screening in a browser, so the
+    incoming-call buttons on the dashboard are simulated.
+  </p>
+  <ol>
+    <li><b>Simulate a spam call</b> on the dashboard: it is hung up instantly, adds a log entry, and a silent banner appears — the phone never rings.</li>
+    <li>Open that entry to see the <b>caller report</b>: score ring, risk tags and the millisecond timeline.</li>
+    <li>Hit <b>Mark as Safe</b> and the same number rings next time — that is the allowlist writing back.</li>
+    <li>Try the <b>courier</b> button twice: the second call passes because repeat callers are trusted.</li>
+    <li>On <b>Rules</b>, move the sensitivity slider or pick “Silence &amp; Send to Voicemail” and re-run a simulation.</li>
+    <li>Use <b>Lookup</b> to score any number and read the exact reason list.</li>
+  </ol>
+  <p class="legend">
+    The scoring weights, thresholds and the bundled database are copied verbatim
+    from the Kotlin sources; <code>android/tools/check_prototype.py</code> fails the
+    build if they drift apart.
+  </p>
+</aside>
+
+<script>
+/* ENGINE-START — kept in sync with SpamEngine.kt, verified by tools/check_prototype.py */
+var QuietShieldEngine = (function () {
+  "use strict";
+
+  // Signal weights (mirror of the W_* constants in SpamEngine.kt).
+  var W = {
+    unknown: 12,
+    verificationFailed: 38,
+    verificationPassed: -38,
+    neighbour: 26,
+    implausible: 34,
+    repeating: 18,
+    sequential: 30,
+    international: 16,
+    burst: 22,
+    repeatCaller: -30
+  };
+
+  var THRESHOLDS = { LOW: 50, BALANCED: 75, STRICT: 95 };
+  var NEIGHBOUR_PREFIX_LENGTH = 5;
+
+  // Bundled offline database (mirror of app/src/main/assets/spam_db.json).
+  var DB = {
+    numbers: {
+      "918045219201": { number: "+918045219201", score: 96, categories: ["LOAN_SCAM"], reports: 428, location: "Bengaluru, India" },
+      "911409133820": { number: "+911409133820", score: 92, categories: ["TELEMARKETER"], reports: 156, location: "India" },
+      "917012345678": { number: "+917012345678", score: 94, categories: ["FRAUD"], reports: 311, location: "Maharashtra, India" },
+      "919000123456": { number: "+919000123456", score: 90, categories: ["ROBOCALL"], reports: 87, location: "India" },
+      "919876500001": { number: "+919876500001", score: 89, categories: ["PREMIUM"], reports: 45, location: "India" },
+      "914041234567": { number: "+914041234567", score: 86, categories: ["TELEMARKETER"], reports: 129, location: "Hyderabad, India" },
+      "12025550143":  { number: "+12025550143", score: 98, categories: ["FRAUD", "PHISHING"], reports: 1024, location: "United States" },
+      "447700900123": { number: "+447700900123", score: 91, categories: ["PHISHING"], reports: 240, location: "United Kingdom" },
+      "61280001234":  { number: "+61280001234", score: 88, categories: ["ROBOCALL"], reports: 63, location: "Australia" }
+    },
+    prefixes: [
+      { prefix: "140", score: 95, categories: ["TELEMARKETER"], reports: 0, location: "India" },
+      { prefix: "1900", score: 92, categories: ["PREMIUM"], reports: 0, location: "United States" },
+      { prefix: "0900", score: 90, categories: ["PREMIUM"], reports: 0, location: "Premium-rate series" }
+    ]
+  };
+
+  function digits(raw) {
+    return (raw || "").replace(/\D+/g, "");
+  }
+
+  function nationalSignificant(raw) {
+    var d = digits(raw);
+    return d.length > 10 ? d.slice(-10) : d;
+  }
+
+  function countryCode(raw) {
+    var d = digits(raw);
+    if (d.length <= 10) return "";
+    return d.slice(0, -10).replace(/^0+/, "");
+  }
+
+  function matches(a, b) {
+    var da = digits(a), db = digits(b);
+    if (!da || !db) return false;
+    if (da === db) return true;
+    var na = nationalSignificant(da), nb = nationalSignificant(db);
+    return na.length >= 7 && na === nb;
+  }
+
+  function sharesPrefix(a, b, length) {
+    var na = nationalSignificant(a), nb = nationalSignificant(b);
+    if (na.length < length + 3 || nb.length < length + 3) return false;
+    return na.slice(0, length) === nb.slice(0, length);
+  }
+
+  function isPlausible(raw) {
+    var len = digits(raw).length;
+    return len >= 7 && len <= 15;
+  }
+
+  function longestRepeatRun(raw) {
+    var d = digits(raw), best = 0, run = 0, prev = " ";
+    for (var i = 0; i < d.length; i += 1) {
+      run = d[i] === prev ? run + 1 : 1;
+      prev = d[i];
+      if (run > best) best = run;
+    }
+    return best;
+  }
+
+  function hasSequence(raw, minRun) {
+    var limit = minRun || 6;
+    var d = digits(raw);
+    if (d.length < limit) return false;
+    var up = 1, down = 1;
+    for (var i = 1; i < d.length; i += 1) {
+      var delta = parseInt(d[i], 10) - parseInt(d[i - 1], 10);
+      up = delta === 1 ? up + 1 : 1;
+      down = delta === -1 ? down + 1 : 1;
+      if (up >= limit || down >= limit) return true;
+    }
+    return false;
+  }
+
+  function isInternational(caller, own) {
+    var callerCode = countryCode(caller), ownCode = countryCode(own);
+    if (!callerCode || !ownCode) return false;
+    return callerCode !== ownCode;
+  }
+
+  function lookup(raw) {
+    var d = digits(raw);
+    if (!d) return null;
+    if (DB.numbers[d]) return DB.numbers[d];
+    var nsn = nationalSignificant(d);
+    var ordered = DB.prefixes.slice().sort(function (a, b) { return b.prefix.length - a.prefix.length; });
+    for (var i = 0; i < ordered.length; i += 1) {
+      var key = digits(ordered[i].prefix);
+      if (nsn.indexOf(key) === 0 || d.indexOf(key) === 0) {
+        var hit = JSON.parse(JSON.stringify(ordered[i]));
+        hit.matchedPrefix = key;
+        return hit;
+      }
+    }
+    return null;
+  }
+
+  function filterEnabled(category, settings) {
+    if (category === "LOAN_SCAM" || category === "FRAUD" || category === "PHISHING") return settings.filterHighRisk;
+    if (category === "TELEMARKETER" || category === "ROBOCALL") return settings.filterTelemarketer;
+    if (category === "INTERNATIONAL") return settings.filterInternational;
+    return true;
+  }
+
+  function decide(score, settings) {
+    var safe = Math.max(0, Math.min(100, score));
+    var over = safe >= settings.threshold;
+    var verdict = "ALLOW";
+    if (over && settings.action === "HANG_UP") verdict = "REJECT";
+    else if (over && settings.action === "SILENCE") verdict = "SILENCE";
+    return { verdict: verdict, score: safe, warned: over && settings.action === "WARN" };
+  }
+
+  function baseSettings(overrides) {
+    var s = {
+      protectionEnabled: true,
+      action: "HANG_UP",
+      threshold: THRESHOLDS.BALANCED,
+      filterHighRisk: true,
+      filterTelemarketer: true,
+      filterInternational: false,
+      alwaysAllowContacts: true,
+      quietHoursEnabled: false,
+      allowRepeatCallers: true
+    };
+    Object.keys(overrides || {}).forEach(function (key) { s[key] = overrides[key]; });
+    return s;
+  }
+
+  function evaluate(call) {
+    var settings = baseSettings(call.settings);
+    var isContact = !!call.isContact;
+    var verification = call.verification || "UNKNOWN";
+    var recent = call.recentCalls || 0;
+    var blocklist = call.blocklist || [];
+    var allowlist = call.allowlist || [];
+    var own = call.ownNumber || "";
+    var d = digits(call.number);
+
+    function out(verdict, score, reasons, extra) {
+      var base = { verdict: verdict, score: score, reasons: reasons, warned: false, categories: [], reports: null, location: null, source: "HEURISTICS" };
+      return Object.assign(base, extra || {});
+    }
+
+    if (!settings.protectionEnabled) return out("ALLOW", 0, ["PROTECTION_OFF"]);
+    if (settings.alwaysAllowContacts && isContact) return out("ALLOW", 0, ["CONTACT"], { source: "CONTACT" });
+    if (allowlist.some(function (n) { return matches(n, d); })) return out("ALLOW", 0, ["ALLOWLIST"], { source: "ALLOWLIST" });
+    if (blocklist.some(function (n) { return matches(n, d); })) return out("REJECT", 100, ["BLOCKLIST"], { source: "BLOCKLIST" });
+
+    var hit = lookup(d);
+    if (hit) {
+      var active = hit.categories.filter(function (c) { return filterEnabled(c, settings); });
+      if (active.length) {
+        var decided = decide(hit.score, settings);
+        var code = hit.matchedPrefix ? "SPAM_PREFIX" : "KNOWN_SPAM";
+        return out(decided.verdict, decided.score, [code], {
+          warned: decided.warned,
+          categories: active,
+          reports: hit.reports || null,
+          location: hit.location || null,
+          source: "DATABASE"
+        });
+      }
+    }
+
+    var score = 0;
+    var reasons = [];
+    var categories = [];
+
+    if (!isContact) { score += W.unknown; reasons.push("UNKNOWN_CALLER"); }
+    if (verification === "FAILED") { score += W.verificationFailed; reasons.push("VERIFICATION_FAILED"); categories.push("FRAUD"); }
+    else if (verification === "PASSED") { score += W.verificationPassed; reasons.push("VERIFICATION_PASSED"); }
+
+    if (!isPlausible(d)) {
+      score += W.implausible; reasons.push("IMPLAUSIBLE"); categories.push("UNKNOWN");
+    } else {
+      if (own && sharesPrefix(d, own, NEIGHBOUR_PREFIX_LENGTH)) { score += W.neighbour; reasons.push("NEIGHBOUR_SPOOF"); categories.push("SPOOFED"); }
+      if (longestRepeatRun(d) >= 5) { score += W.repeating; reasons.push("REPEATING_DIGITS"); categories.push("ROBOCALL"); }
+      if (hasSequence(d)) { score += W.sequential; reasons.push("SEQUENTIAL_DIGITS"); categories.push("ROBOCALL"); }
+      if (settings.filterInternational && isInternational(d, own)) { score += W.international; reasons.push("INTERNATIONAL"); categories.push("INTERNATIONAL"); }
+    }
+
+    if (recent >= 3) { score += W.burst; reasons.push("BURST"); categories.push("ROBOCALL"); }
+    else if (recent >= 1 && settings.allowRepeatCallers) { score += W.repeatCaller; reasons.push("REPEAT_CALLER"); }
+
+    if (settings.quietHoursEnabled && call.withinQuietHours && !isContact) {
+      reasons.push("QUIET_HOURS");
+      if (score < settings.threshold) score = settings.threshold;
+    }
+    if (hit) reasons.push("FILTERED_CATEGORY");
+
+    score = Math.max(0, Math.min(100, score));
+    var final_ = decide(score, settings);
+    return out(final_.verdict, final_.score, reasons, { warned: final_.warned, categories: categories });
+  }
+
+  return {
+    W: W,
+    THRESHOLDS: THRESHOLDS,
+    DB: DB,
+    evaluate: evaluate,
+    digits: digits,
+    nationalSignificant: nationalSignificant,
+    countryCode: countryCode,
+    matches: matches,
+    sharesPrefix: sharesPrefix,
+    isPlausible: isPlausible,
+    longestRepeatRun: longestRepeatRun,
+    hasSequence: hasSequence,
+    isInternational: isInternational
+  };
+})();
+/* ENGINE-END */
+</script>
+
+<script>
+(function () {
+  "use strict";
+
+  var REASON_LABEL = {
+    CONTACT: "Saved contact",
+    ALLOWLIST: "On your allowlist",
+    BLOCKLIST: "On your personal blocklist",
+    KNOWN_SPAM: "Reported in the spam database",
+    SPAM_PREFIX: "Known telemarketing prefix",
+    VERIFICATION_PASSED: "Caller ID verified by the network",
+    VERIFICATION_FAILED: "Caller ID failed verification",
+    NEIGHBOUR_SPOOF: "Copies your own number prefix",
+    IMPLAUSIBLE: "Impossible number format",
+    REPEATING_DIGITS: "Repeating digit pattern",
+    SEQUENTIAL_DIGITS: "Sequential digit pattern",
+    INTERNATIONAL: "International origin",
+    UNKNOWN_CALLER: "Not in your contacts",
+    REPEAT_CALLER: "Called you again within minutes",
+    BURST: "Calling you repeatedly",
+    QUIET_HOURS: "Quiet hours",
+    FILTERED_CATEGORY: "Category filter is turned off",
+    PROTECTION_OFF: "Protection is off"
+  };
+
+  var CATEGORY_LABEL = {
+    LOAN_SCAM: "Loan Scam",
+    TELEMARKETER: "Telemarketer",
+    ROBOCALL: "Auto-Dialer",
+    FRAUD: "Fraud",
+    PHISHING: "Phishing",
+    PREMIUM: "Premium Rate",
+    SPOOFED: "Spoofed Number",
+    INTERNATIONAL: "International",
+    UNKNOWN: "Unknown"
+  };
+
+  var CATEGORY_TONE = {
+    LOAN_SCAM: "red", FRAUD: "red", PHISHING: "red", PREMIUM: "red",
+    TELEMARKETER: "amber", ROBOCALL: "amber",
+    SPOOFED: "indigo", INTERNATIONAL: "indigo", UNKNOWN: "grey"
+  };
+
+  var OWN_NUMBER = "+919876543210";
+  var now = Date.now();
+
+  var state = {
+    route: "home",
+    settings: {
+      protectionEnabled: true,
+      action: "HANG_UP",
+      threshold: QuietShieldEngine.THRESHOLDS.BALANCED,
+      filterHighRisk: true,
+      filterTelemarketer: true,
+      filterInternational: false,
+      quietHoursEnabled: false
+    },
+    blocklist: [],
+    allowlist: [],
+    lookup: "",
+    lookupResult: null,
+    reportId: null,
+    banner: null,
+    nextId: 100,
+    log: [
+      {
+        id: "a", number: "+918045219201", name: null, verdict: "REJECT", warned: false,
+        score: 96, categories: ["LOAN_SCAM"], reasons: ["KNOWN_SPAM"], reports: 428,
+        location: "Bengaluru, India", source: "DATABASE", latency: 120, when: now - 2 * 60000
+      },
+      {
+        id: "b", number: "+911409133820", name: null, verdict: "REJECT", warned: false,
+        score: 92, categories: ["TELEMARKETER"], reasons: ["KNOWN_SPAM"], reports: 156,
+        location: "India", source: "DATABASE", latency: 118, when: now - 22 * 60000
+      },
+      {
+        id: "c", number: "+919812345678", name: "Priya Sharma", verdict: "ALLOW", warned: false,
+        score: 0, categories: [], reasons: ["CONTACT"], reports: null,
+        location: null, source: "CONTACT", latency: 4, when: now - 40 * 60000
+      }
+    ]
+  };
+
+  function escapeHtml(text) {
+    return String(text == null ? "" : text)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function prettyNumber(raw) {
+    var d = QuietShieldEngine.digits(raw);
+    if (!d) return "Unknown caller";
+    var code = QuietShieldEngine.countryCode(d);
+    if (code) {
+      var nsn = d.slice(-10);
+      return "+" + code + " " + nsn.slice(0, 5) + " " + nsn.slice(5);
+    }
+    return d.length === 10 ? d.slice(0, 5) + " " + d.slice(5) : d;
+  }
+
+  function ago(when) {
+    var mins = Math.round((Date.now() - when) / 60000);
+    if (mins < 1) return "just now";
+    if (mins === 1) return "1 min ago";
+    if (mins < 60) return mins + " mins ago";
+    var hours = Math.round(mins / 60);
+    return hours === 1 ? "1 hour ago" : hours + " hours ago";
+  }
+
+  function clock(when) {
+    var date = new Date(when);
+    var h = date.getHours();
+    var m = date.getMinutes();
+    var suffix = h >= 12 ? "PM" : "AM";
+    var hour12 = h % 12 === 0 ? 12 : h % 12;
+    return hour12 + ":" + (m < 10 ? "0" + m : m) + " " + suffix;
+  }
+
+  function riskTone(score) {
+    if (score >= 75) return "red";
+    if (score >= 50) return "amber";
+    return "green";
+  }
+
+  function riskHeadline(score) {
+    if (score >= 75) return "High Spam Risk";
+    if (score >= 50) return "Suspicious";
+    return "Looks legitimate";
+  }
+
+  function toneColor(tone) {
+    if (tone === "red") return "var(--red)";
+    if (tone === "amber") return "var(--amber)";
+    if (tone === "green") return "var(--green)";
+    return "var(--indigo)";
+  }
+
+  function scoreRing(score, caption) {
+    var tone = riskTone(score);
+    var radius = 78;
+    var circumference = 2 * Math.PI * radius;
+    var filled = circumference * (Math.max(0, Math.min(100, score)) / 100);
+    return '' +
+      '<div class="score-ring">' +
+        '<svg width="190" height="190" viewBox="0 0 190 190">' +
+          '<circle cx="95" cy="95" r="' + radius + '" fill="none" stroke="var(--track)" stroke-width="16" stroke-linecap="round"/>' +
+          '<circle cx="95" cy="95" r="' + radius + '" fill="none" stroke="' + toneColor(tone) + '" stroke-width="16" stroke-linecap="round" ' +
+            'stroke-dasharray="' + filled.toFixed(1) + ' ' + circumference.toFixed(1) + '"/>' +
+        '</svg>' +
+        '<div class="score-center">' +
+          '<div>' +
+            '<div><span class="score-value" style="color:' + toneColor(tone) + '">' + score + '</span>' +
+              '<span class="score-suffix">/ 100</span></div>' +
+            '<div class="score-caption" style="color:' + toneColor(tone) + '">' + escapeHtml(caption) + '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+  }
+
+  function callRow(entry) {
+    var tone = entry.verdict === "REJECT" ? "red" : (entry.verdict === "SILENCE" || entry.warned ? "amber" : "green");
+    var badge = entry.verdict === "REJECT" ? "Blocked " + entry.score + "%"
+      : entry.verdict === "SILENCE" ? "Silenced " + entry.score + "%"
+      : entry.source === "CONTACT" ? "Allowed Contact"
+      : entry.warned ? "Flagged " + entry.score + "%"
+      : "Allowed";
+    var action = entry.verdict === "REJECT" ? "Rejected instantly"
+      : entry.verdict === "SILENCE" ? "Silenced to voicemail"
+      : "Rang normally";
+    var name = entry.name || prettyNumber(entry.number);
+    return '' +
+      '<div class="call-row" onclick="app.openReport(\'' + entry.id + '\')">' +
+        '<div class="avatar ' + (tone === "red" ? "red" : "green") + '">📞</div>' +
+        '<div class="grow">' +
+          '<div class="call-name">' + escapeHtml(name) + '</div>' +
+          '<div class="call-sub">' + action + ' · ' + clock(entry.when) + '</div>' +
+        '</div>' +
+        '<span class="pill ' + tone + '">' + badge + '</span>' +
+      '</div>';
+  }
+
+  function stats() {
+    var today = state.log.filter(function (entry) {
+      return new Date(entry.when).toDateString() === new Date().toDateString();
+    });
+    return {
+      blocked: today.filter(function (e) { return e.verdict === "REJECT"; }).length,
+      silenced: today.filter(function (e) { return e.verdict === "SILENCE"; }).length,
+      allowed: today.filter(function (e) { return e.verdict === "ALLOW"; }).length,
+      rings: today.filter(function (e) { return e.verdict === "ALLOW" && (e.warned || e.score >= 50); }).length
+    };
+  }
+
+  function headerHero() {
+    var active = state.settings.protectionEnabled;
+    return '' +
+      '<div class="hero">' +
+        '<div class="hero-row">' +
+          '<span class="hero-icon">🛡</span>' +
+          '<span class="hero-title">QuietShield</span>' +
+          '<span class="hero-icon">🔔</span>' +
+          '<span class="hero-icon">👤</span>' +
+        '</div>' +
+        '<div class="status-pill" onclick="app.toggleProtection()">' +
+          '<span class="dot" style="background:' + (active ? "var(--green)" : "#9ca3af") + '"></span>' +
+          (active ? "Protection Active · Database up to date" : "Protection off · Tap to enable") +
+        '</div>' +
+      '</div>';
+  }
+
+  function topbar(title, back) {
+    return '' +
+      '<div class="topbar">' +
+        '<div class="back" onclick="' + back + '">←</div>' +
+        '<h1>' + escapeHtml(title) + '</h1>' +
+        '<div class="trail">⋮</div>' +
+      '</div>';
+  }
+
+  function renderHome() {
+    var s = stats();
+    var active = state.settings.protectionEnabled;
+    var rows = state.log.slice(0, 5).map(callRow).join("");
+
+    return headerHero() +
+      '<div class="content">' +
+        '<div class="card">' +
+          '<div class="shield"><div class="inner">🛡</div></div>' +
+          '<div style="text-align:center;margin-top:12px">' +
+            '<div class="row" style="justify-content:center">' +
+              '<span style="font-size:20px;font-weight:800">' + (active ? "Auto-Reject Active" : "Auto-Reject Paused") + '</span>' +
+              '<span style="width:8px;height:8px;border-radius:50%;background:' + (active ? "var(--green)" : "var(--ink-faint)") + '"></span>' +
+            '</div>' +
+          '</div>' +
+          '<div style="display:flex;justify-content:center;margin:10px 0 6px">' +
+            '<button class="switch ' + (active ? "on" : "") + '" aria-label="toggle protection" onclick="app.toggleProtection()"></button>' +
+          '</div>' +
+          '<div class="muted" style="text-align:center">' +
+            (active ? "Spam is hung up before your phone rings." : "Calls ring normally. Nothing is blocked.") +
+          '</div>' +
+          '<div class="stats">' +
+            '<div class="stat green"><div class="value">' + s.blocked + '</div><div class="label">Blocked Today</div></div>' +
+            '<div class="stat grey"><div class="value">' + s.rings + '</div><div class="label">Rings</div></div>' +
+          '</div>' +
+          '<div class="row" style="gap:8px;margin-top:14px">' +
+            '<button class="btn primary tiny-btn" style="flex:1" onclick="app.simulate(\'spam\')">Simulate spam call</button>' +
+            '<button class="btn outline tiny-btn" style="flex:1" onclick="app.simulate(\'courier\')">Courier (2nd call)</button>' +
+          '</div>' +
+          '<button class="btn outline tiny-btn" style="width:100%;margin-top:8px" onclick="app.simulate(\'contact\')">Simulate saved contact</button>' +
+        '</div>' +
+
+        '<div class="row">' +
+          '<span class="h2 grow">Recent Auto-Rejected Calls</span>' +
+          '<span class="tiny" style="font-weight:700;color:var(--indigo);cursor:pointer" onclick="app.go(\'log\')">View All</span>' +
+        '</div>' +
+        '<div class="col" style="gap:8px">' + rows + '</div>' +
+        '<div style="height:12px"></div>' +
+      '</div>';
+  }
+
+  function renderRules() {
+    var s = state.settings;
+
+    function actionCard(value, title, body, glyph) {
+      return '<div class="radio-card ' + (s.action === value ? "selected" : "") + '" onclick="app.setAction(\'' + value + '\')">' +
+          '<span class="radio-dot"></span><span style="font-size:17px">' + glyph + '</span>' +
+          '<span class="grow"><span class="h3" style="display:block">' + title + '</span>' +
+            '<span class="muted">' + body + '</span></span>' +
+        '</div>';
+    }
+
+    function filterRow(glyph, tint, title, body, key, locked) {
+      return '<div class="toggle-row">' +
+          '<span class="icon-chip" style="background:' + tint.bg + ';color:' + tint.fg + '">' + glyph + '</span>' +
+          '<span class="grow"><span class="h3" style="font-size:14px;display:block">' + title + '</span>' +
+            '<span class="muted">' + body + '</span></span>' +
+          (locked
+            ? '<span class="tiny" style="font-weight:700">🔒 Locked</span><button class="switch small on" disabled></button>'
+            : '<button class="switch small ' + (s[key] ? "on" : "") + '" onclick="app.toggleFilter(\'' + key + '\')"></button>') +
+        '</div>';
+    }
+
+    var threshold = s.threshold;
+    var thresholdName = threshold <= 55 ? "Low (50%)" : threshold >= 90 ? "Strict (95%)" : "Balanced (75%+)";
+    var description = threshold <= 55
+      ? "Blocks calls scored 50% or higher as spam. Fewest rings, more false positives."
+      : threshold >= 90
+        ? "Blocks calls scored 95% or higher as spam. Safest for missed deliveries."
+        : "Blocks calls scored 75% or higher as spam. The recommended balance.";
+
+    return topbar("Blocking &amp; UX Rules", "app.go('home')") +
+      '<div class="content">' +
+        '<div class="section-label">When spam is detected</div>' +
+        '<div class="col" style="gap:10px">' +
+          actionCard("HANG_UP", "Hang Up Immediately (No Ring)", "Blocks the call instantly before your phone rings", "📵") +
+          actionCard("SILENCE", "Silence &amp; Send to Voicemail", "Routes suspected spam directly to voicemail", "🔕") +
+          actionCard("WARN", "Show Warning Banner Only", "Displays a spam warning banner on the incoming call screen", "⚠️") +
+        '</div>' +
+        (s.action === "WARN"
+          ? '<div class="tiny">Android does not let apps draw on the system call screen, so this mode posts a silent warning notification and lets the call ring.</div>'
+          : '') +
+
+        '<div class="section-label">Smart filters</div>' +
+        '<div class="card" style="padding:4px 18px">' +
+          filterRow("🛡", { bg: "var(--red-soft)", fg: "var(--red)" }, "High-Risk Scams &amp; Fraud", "Blocks verified fraud &amp; phishing numbers", "filterHighRisk", false) +
+          filterRow("🎧", { bg: "var(--lavender)", fg: "var(--indigo)" }, "Telemarketers &amp; Robocalls", "Blocks automated marketing and sales calls", "filterTelemarketer", false) +
+          filterRow("🌐", { bg: "var(--lavender)", fg: "var(--indigo)" }, "Unknown International Calls", "Silence unrecognized foreign numbers", "filterInternational", false) +
+          filterRow("👤", { bg: "var(--lavender)", fg: "var(--indigo)" }, "Always Allow Saved Contacts", "Never block anyone in your address book", "alwaysAllowContacts", true) +
+        '</div>' +
+
+        '<div class="section-label">Blocking threshold</div>' +
+        '<div class="card">' +
+          '<div class="row"><span class="h3 grow">Sensitivity</span>' +
+            '<span class="pill solid">' + thresholdName + '</span></div>' +
+          '<div style="margin:16px 2px 0">' +
+            '<input type="range" min="50" max="95" step="5" value="' + threshold + '" oninput="app.setThreshold(this.value)">' +
+            '<div class="slider-labels"><span>Low (50%)</span><span>Balanced (75%+)</span><span>Strict (95%)</span></div>' +
+          '</div>' +
+          '<div class="muted" style="margin-top:12px">' + description + '</div>' +
+        '</div>' +
+        '<div style="height:12px"></div>' +
+      '</div>';
+  }
+
+  function renderLookup() {
+    var result = state.lookupResult;
+    var body = result
+      ? '<div class="card">' +
+          scoreRing(result.score, riskHeadline(result.score)) +
+          '<div style="text-align:center;font-weight:800;margin-top:12px;color:' + toneColor(riskTone(result.score)) + '">' +
+            (result.verdict === "REJECT" ? "Would be hung up"
+              : result.verdict === "SILENCE" ? "Would be silenced"
+              : result.warned ? "Would ring with a warning"
+              : "Would ring normally") +
+          '</div>' +
+          '<div class="reason-row" style="justify-content:center"><span class="tiny">Screened in ' + result.latency + ' ms</span></div>' +
+          '<div class="divider"></div>' +
+          result.reasons.map(function (code) {
+            return '<div class="reason-row"><span>' + escapeHtml(REASON_LABEL[code] || code) + '</span></div>';
+          }).join("") +
+        '</div>'
+      : '<div class="card" style="text-align:center">' +
+          '<div class="h3">No number checked yet</div>' +
+          '<div class="muted" style="margin-top:4px">Enter a number above to see its score, category and the exact reasons behind the verdict.</div>' +
+        '</div>';
+
+    return topbar("Lookup", "app.go('home')") +
+      '<div class="content">' +
+        '<div class="card">' +
+          '<input class="field" id="lookup-input" placeholder="Phone number" value="' + escapeHtml(state.lookup) + '" ' +
+            'oninput="app.setLookup(this.value)" onkeydown="if(event.key===\'Enter\')app.runLookup()">' +
+          '<div class="row" style="margin-top:10px">' +
+            '<button class="switch small" onclick="app.toggleLookupContact()" id="lookup-contact"></button>' +
+            '<span class="muted">Pretend this number is a saved contact</span>' +
+          '</div>' +
+          '<button class="btn primary" style="margin-top:12px" onclick="app.runLookup()">Screen this number</button>' +
+        '</div>' +
+        body +
+        '<div style="height:12px"></div>' +
+      '</div>';
+  }
+
+  function renderReport() {
+    var entry = state.log.filter(function (item) { return item.id === state.reportId; })[0];
+    if (!entry) {
+      return topbar("Caller Report", "app.go('home')") +
+        '<div class="content"><div class="card muted">That call is no longer in the log.</div></div>';
+    }
+    var tone = riskTone(entry.score);
+    var title = entry.name || prettyNumber(entry.number);
+    var subtitleBits = [];
+    if (entry.categories.length) subtitleBits.push(CATEGORY_LABEL[entry.categories[0]]);
+    if (entry.location) subtitleBits.push(entry.location);
+    subtitleBits.push(ago(entry.when));
+
+    var tags = entry.categories.map(function (category) {
+      return '<span class="pill ' + (CATEGORY_TONE[category] || "grey") + '">' + CATEGORY_LABEL[category] + '</span>';
+    }).join("");
+    if (entry.reports) tags += '<span class="pill indigo">👥 ' + entry.reports + ' Reports</span>';
+
+    var verdictTitle = entry.verdict === "REJECT" ? "Auto-Rejected"
+      : entry.verdict === "SILENCE" ? "Silenced"
+      : entry.warned ? "Warning shown" : "Allowed";
+    var verdictBody = entry.verdict === "REJECT" ? "QuietShield intercepted and blocked this call before your phone rang."
+      : entry.verdict === "SILENCE" ? "The call was silenced and routed to voicemail without ringing."
+      : entry.warned ? "The call rang, and QuietShield posted a silent warning about it."
+      : "This call rang normally on your phone.";
+
+    return topbar("Caller Report", "app.go('home')") +
+      '<div class="content">' +
+        '<div class="card">' +
+          '<div class="row">' +
+            '<span class="avatar ' + (entry.verdict === "REJECT" ? "red" : "green") + '" style="width:46px;height:46px">' +
+              (entry.verdict === "REJECT" ? "📵" : "📞") + '</span>' +
+            '<span class="grow">' +
+              '<span style="font-size:19px;font-weight:800;display:block">' + escapeHtml(title) + '</span>' +
+              '<span class="call-sub">' + escapeHtml(subtitleBits.join(" · ")) + '</span>' +
+            '</span>' +
+          '</div>' +
+          scoreRing(entry.score, riskHeadline(entry.score)) +
+          '<div class="row" style="gap:8px;flex-wrap:wrap;justify-content:center;margin-top:12px">' + tags + '</div>' +
+          '<button class="btn primary" style="margin-top:16px" onclick="app.keepBlocked()">📵 Keep Blocked</button>' +
+          '<button class="btn ghost" style="margin-top:10px" onclick="app.markSafe()">✓ Mark as Safe (Allow)</button>' +
+        '</div>' +
+
+        '<div class="card">' +
+          '<div class="h3">Call Timeline</div>' +
+          '<div style="margin-top:14px">' +
+            '<div class="timeline-item"><span class="timeline-icon">📞</span>' +
+              '<span><span class="timeline-title">Incoming Call</span>' +
+              '<span class="timeline-body" style="display:block">' + clock(entry.when) + '</span></span></div>' +
+            '<div class="timeline-item"><span class="timeline-icon">⚡</span>' +
+              '<span><span class="timeline-title">Screened in ' + entry.latency + 'ms</span>' +
+              '<span class="timeline-body" style="display:block">On-device verdict, no network round-trip</span></span></div>' +
+            '<div class="timeline-item"><span class="timeline-icon" style="color:' + toneColor(tone) + '">' +
+              (entry.verdict === "REJECT" ? "📵" : entry.verdict === "SILENCE" ? "🔕" : "✓") + '</span>' +
+              '<span><span class="timeline-title" style="color:' + toneColor(tone) + '">' + verdictTitle + '</span>' +
+              '<span class="timeline-body" style="display:block">' + verdictBody + '</span></span></div>' +
+          '</div>' +
+          '<div class="divider"></div>' +
+          '<div class="tiny" style="font-weight:800;margin-bottom:4px">VERDICT</div>' +
+          entry.reasons.map(function (code) {
+            return '<div class="reason-row"><span>' + escapeHtml(REASON_LABEL[code] || code) + '</span></div>';
+          }).join("") +
+        '</div>' +
+        '<div style="height:12px"></div>' +
+      '</div>';
+  }
+
+  function renderLog() {
+    var rows = state.log.map(callRow).join("");
+    return topbar("Recent Auto-Rejected Calls", "app.go('home')") +
+      '<div class="content"><div class="col" style="gap:8px">' +
+        (rows || '<div class="card muted">No calls screened yet.</div>') +
+      '</div><div style="height:12px"></div></div>';
+  }
+
+  function renderNav() {
+    var tabs = [
+      { route: "home", glyph: "🏠", label: "Home" },
+      { route: "rules", glyph: "🛡", label: "Rules" },
+      { route: "lookup", glyph: "🔍", label: "Lookup" }
+    ];
+    var html = tabs.map(function (tab) {
+      return '<button class="' + (state.route === tab.route ? "active" : "") + '" onclick="app.go(\'' + tab.route + '\')">' +
+        '<span class="glyph">' + tab.glyph + '</span>' + tab.label + '</button>';
+    }).join("");
+    document.getElementById("nav").innerHTML = html;
+  }
+
+  function renderBanner() {
+    var slot = document.getElementById("banner-slot");
+    if (!state.banner) { slot.innerHTML = ""; return; }
+    slot.innerHTML = '<div class="banner">🛡 <span class="grow">' + escapeHtml(state.banner) + '</span>' +
+      '<span class="x" onclick="app.dismissBanner()">✕</span></div>';
+  }
+
+  function render() {
+    var view = document.getElementById("screen");
+    var dark = state.route !== "lookup" ? false : false;
+    document.getElementById("statusbar").className = "statusbar" + (state.route === "home" || state.route === "rules" || state.route === "report" || state.route === "log" ? "" : " light");
+
+    if (state.route === "home") view.innerHTML = renderHome();
+    else if (state.route === "rules") view.innerHTML = renderRules();
+    else if (state.route === "lookup") view.innerHTML = renderLookup();
+    else if (state.route === "report") view.innerHTML = renderReport();
+    else if (state.route === "log") view.innerHTML = renderLog();
+
+    renderNav();
+    renderBanner();
+    if (state.route === "lookup") {
+      var contactSwitch = document.getElementById("lookup-contact");
+      if (contactSwitch && state.lookupAsContact) contactSwitch.classList.add("on");
+      var input = document.getElementById("lookup-input");
+      if (input && document.activeElement !== input) input.value = state.lookup;
+    }
+  }
+
+  function pushEntry(result, number, name) {
+    var entry = {
+      id: "e" + state.nextId++,
+      number: number,
+      name: name || null,
+      verdict: result.verdict,
+      warned: result.warned,
+      score: result.score,
+      categories: result.categories,
+      reasons: result.reasons,
+      reports: result.reports,
+      location: result.location,
+      source: result.source,
+      latency: result.latency,
+      when: Date.now()
+    };
+    state.log.unshift(entry);
+    return entry;
+  }
+
+  var app = {
+    go: function (route) {
+      state.route = route;
+      render();
+      document.getElementById("viewport").scrollTop = 0;
+    },
+    openReport: function (id) {
+      state.reportId = id;
+      state.route = "report";
+      render();
+      document.getElementById("viewport").scrollTop = 0;
+    },
+    toggleProtection: function () {
+      state.settings.protectionEnabled = !state.settings.protectionEnabled;
+      render();
+    },
+    setAction: function (action) {
+      state.settings.action = action;
+      render();
+    },
+    toggleFilter: function (key) {
+      state.settings[key] = !state.settings[key];
+      render();
+    },
+    setThreshold: function (value) {
+      state.settings.threshold = parseInt(value, 10);
+      render();
+    },
+    setLookup: function (value) {
+      state.lookup = value;
+    },
+    toggleLookupContact: function () {
+      state.lookupAsContact = !state.lookupAsContact;
+      render();
+    },
+    runLookup: function () {
+      var started = (window.performance && performance.now) ? performance.now() : Date.now();
+      var result = QuietShieldEngine.evaluate({
+        number: state.lookup,
+        isContact: !!state.lookupAsContact,
+        ownNumber: OWN_NUMBER,
+        settings: state.settings,
+        blocklist: state.blocklist,
+        allowlist: state.allowlist
+      });
+      var finished = (window.performance && performance.now) ? performance.now() : Date.now();
+      result.latency = Math.max(1, Math.round(finished - started));
+      state.lookupResult = result;
+      render();
+    },
+    simulate: function (kind) {
+      var call;
+      if (kind === "spam") {
+        call = { number: "+919876523456", verification: "FAILED", name: null };
+      } else if (kind === "courier") {
+        var previous = state.log.filter(function (entry) { return entry.number === "+919821004455"; }).length;
+        call = { number: "+919821004455", recentCalls: previous, name: null };
+      } else {
+        call = { number: "+919812345678", isContact: true, name: "Priya Sharma" };
+      }
+
+      var result = QuietShieldEngine.evaluate({
+        number: call.number,
+        isContact: !!call.isContact,
+        verification: call.verification || "UNKNOWN",
+        recentCalls: call.recentCalls || 0,
+        ownNumber: OWN_NUMBER,
+        settings: state.settings,
+        blocklist: state.blocklist,
+        allowlist: state.allowlist
+      });
+      result.latency = 3 + Math.floor(Math.random() * 9);
+
+      var entry = pushEntry(result, call.number, call.name);
+      state.banner = result.verdict === "REJECT"
+        ? "QuietShield ended a spam call silently · " + result.score + "% risk"
+        : result.verdict === "SILENCE"
+          ? "QuietShield silenced a " + result.score + "% risk caller"
+          : result.warned
+            ? "Flagged caller was allowed through · " + result.score + "% risk"
+            : "Allowed · " + (call.name || prettyNumber(call.number)) + " rang normally";
+      render();
+      window.setTimeout(function () {
+        if (state.banner) { state.banner = null; renderBanner(); }
+      }, 4200);
+    },
+    dismissBanner: function () {
+      state.banner = null;
+      renderBanner();
+    },
+    keepBlocked: function () {
+      var entry = state.log.filter(function (item) { return item.id === state.reportId; })[0];
+      if (!entry) return;
+      if (state.blocklist.indexOf(entry.number) === -1) state.blocklist.push(entry.number);
+      state.allowlist = state.allowlist.filter(function (number) { return number !== entry.number; });
+      state.banner = "Number stays blocked · added to your blocklist";
+      render();
+    },
+    markSafe: function () {
+      var entry = state.log.filter(function (item) { return item.id === state.reportId; })[0];
+      if (!entry) return;
+      if (state.allowlist.indexOf(entry.number) === -1) state.allowlist.push(entry.number);
+      state.blocklist = state.blocklist.filter(function (number) { return number !== entry.number; });
+      state.banner = "Added to your allowlist · " + prettyNumber(entry.number) + " will ring";
+      render();
+    }
+  };
+
+  window.app = app;
+  render();
+})();
+</script>
+</body>
+</html>
