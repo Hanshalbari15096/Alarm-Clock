@@ -18,7 +18,6 @@ back) ring exactly as before.
 | `prototype/index.html` | Clickable prototype of the three screens — open it in any browser |
 | `android/tools/` | Verification scripts (see [Verifying without Android Studio](#verifying-without-android-studio)) |
 | `docs/` | Architecture, privacy, Play Store compliance, and the build phases |
-| `Alarm Clock.py` | The original terminal alarm clock this repo started with — still works |
 
 ## The three screens
 
@@ -143,14 +142,3 @@ in `docs/PRIVACY.md`.
 * [`docs/PRIVACY.md`](docs/PRIVACY.md) — what is stored, what is not, permission table
 * [`docs/PLAY_COMPLIANCE.md`](docs/PLAY_COMPLIANCE.md) — call-screening policy, required disclosures, device test matrix
 * [`docs/PHASES.md`](docs/PHASES.md) — the ten-week plan mapped against what exists today
-
-## The original alarm clock
-
-`Alarm Clock.py` is untouched and still runs:
-
-```bash
-python3 "Alarm Clock.py"      # enter HH:MM in 24-hour time
-```
-
-It is a nice little irony that the repo is named after it: QuietShield is, in a
-sense, an alarm clock that decides *not* to ring.
