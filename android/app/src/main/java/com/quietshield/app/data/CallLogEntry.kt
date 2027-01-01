@@ -22,6 +22,9 @@ data class CallLogEntry(
     val source: DecisionSource,
     val reportCount: Int?,
     val location: String?,
+    /** Phase X: MOBILE / FIXED_LINE / VOIP / TOLL_FREE / INVALID, when known. */
+    val lineType: String? = null,
+    val carrier: String? = null,
     val timestamp: Long,
     val latencyMs: Long,
     val markedSafe: Boolean = false

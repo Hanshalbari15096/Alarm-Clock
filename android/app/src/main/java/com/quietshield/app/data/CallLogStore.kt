@@ -131,6 +131,8 @@ class CallLogStore(context: Context) {
                 put("source", entry.source.name)
                 put("reportCount", entry.reportCount ?: -1)
                 put("location", entry.location ?: "")
+                put("lineType", entry.lineType ?: "")
+                put("carrier", entry.carrier ?: "")
                 put("timestamp", entry.timestamp)
                 put("latencyMs", entry.latencyMs)
                 put("markedSafe", entry.markedSafe)
@@ -175,6 +177,8 @@ class CallLogStore(context: Context) {
                     .getOrDefault(DecisionSource.HEURISTICS),
                 reportCount = if (reports >= 0) reports else null,
                 location = item.optString("location", "").ifEmpty { null },
+                lineType = item.optString("lineType", "").ifEmpty { null },
+                carrier = item.optString("carrier", "").ifEmpty { null },
                 timestamp = item.optLong("timestamp", 0L),
                 latencyMs = item.optLong("latencyMs", 0L),
                 markedSafe = item.optBoolean("markedSafe", false)

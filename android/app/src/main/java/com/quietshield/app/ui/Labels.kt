@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import com.quietshield.app.R
+import com.quietshield.app.engine.LineType
 import com.quietshield.app.engine.ReasonCode
 import com.quietshield.app.engine.SpamCategory
 import com.quietshield.app.engine.Verdict
@@ -46,6 +47,9 @@ fun reasonLabel(code: ReasonCode): String = stringResource(
         ReasonCode.QUIET_HOURS -> R.string.reason_quiet_hours
         ReasonCode.FILTERED_CATEGORY -> R.string.reason_filters_off
         ReasonCode.PROTECTION_OFF -> R.string.reason_protection_off
+        ReasonCode.CLOUD_INVALID -> R.string.reason_cloud_invalid
+        ReasonCode.CLOUD_VOIP -> R.string.reason_cloud_voip
+        ReasonCode.CLOUD_TOLL_FREE -> R.string.reason_cloud_toll_free
     }
 )
 
@@ -72,6 +76,25 @@ fun categoryColors(category: SpamCategory): Pair<Color, Color> = when (category)
     SpamCategory.SPOOFED -> Lavender to com.quietshield.app.ui.theme.IndigoDeep
     SpamCategory.INTERNATIONAL -> Lavender to com.quietshield.app.ui.theme.IndigoDeep
     SpamCategory.UNKNOWN -> TrackGrey to InkSoft
+}
+
+@Composable
+fun lineTypeLabel(type: LineType): String = stringResource(
+    when (type) {
+        LineType.MOBILE -> R.string.line_type_mobile
+        LineType.FIXED_LINE -> R.string.line_type_fixed
+        LineType.VOIP -> R.string.line_type_voip
+        LineType.TOLL_FREE -> R.string.line_type_toll_free
+        LineType.INVALID -> R.string.line_type_invalid
+        LineType.UNKNOWN -> R.string.line_type_unknown
+    }
+)
+
+fun lineTypeColors(type: LineType): Pair<Color, Color> = when (type) {
+    LineType.VOIP, LineType.INVALID -> RedSoft to RedDeep
+    LineType.TOLL_FREE -> AmberSoft to AmberDeep
+    LineType.MOBILE, LineType.FIXED_LINE -> GreenSoft to GreenDeep
+    LineType.UNKNOWN -> TrackGrey to InkSoft
 }
 
 fun riskColor(score: Int): Color = when {

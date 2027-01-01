@@ -8,6 +8,13 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!--
+      Phase X only. Used exclusively for the opt-in Bolt Scraper line-type
+      lookup, and only when BOLTSCRAPER_API_KEY is configured at build time.
+      With no key the app makes no network requests at all.
+    -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!--
       READ_CALL_LOG is intentionally NOT requested. QuietShield keeps its own
       screening log, which is all it needs and keeps Play Store review simple.
     -->

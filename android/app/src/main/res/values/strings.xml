@@ -16,7 +16,7 @@
     <string name="onboarding_point_2_title">Contacts always get through</string>
     <string name="onboarding_point_2_body">Anyone in your address book rings normally. No exceptions, nothing to remember.</string>
     <string name="onboarding_point_3_title">Everything stays on this phone</string>
-    <string name="onboarding_point_3_body">Numbers are matched on-device. Your contacts and call history are never uploaded.</string>
+    <string name="onboarding_point_3_body">Numbers are matched on-device. Your contacts and call history are never uploaded. The optional cloud line-type lookup is off until a build is configured with an API key.</string>
     <string name="onboarding_why_role">Android only lets the default Caller ID &amp; spam app screen calls before they ring. The next screen asks you to make QuietShield that app.</string>
     <string name="onboarding_cta">Turn on protection</string>
     <string name="onboarding_contacts_cta">Allow contact access (optional)</string>
@@ -118,6 +118,8 @@
     <string name="report_keep_blocked">Keep Blocked</string>
     <string name="report_mark_safe">Mark as Safe (Allow)</string>
     <string name="report_timeline">Call Timeline</string>
+    <string name="report_line_type">Line type</string>
+    <string name="report_cloud_note">Checked against the cloud line database</string>
     <string name="report_incoming">Incoming Call</string>
     <string name="report_screened_in">Screened in %1$dms</string>
     <string name="report_auto_rejected">Auto-Rejected</string>
@@ -152,6 +154,21 @@
     <string name="settings_add_number">Add number</string>
     <string name="settings_add_number_hint">Phone number</string>
     <string name="settings_remove">Remove</string>
+    <string name="settings_section_cloud">Cloud line-type lookup</string>
+    <string name="settings_cloud_master_title">Bolt Scraper lookups</string>
+    <string name="settings_cloud_master_body">Asks for the line type (VOIP, toll-free, invalid) when a number is not already cached. Each call is capped at 1 second.</string>
+    <string name="settings_cloud_key_present">API key loaded from local.properties</string>
+    <string name="settings_cloud_key_missing">No API key in this build · add BOLTSCRAPER_API_KEY to local.properties</string>
+    <string name="settings_cloud_block_voip_title">Block VoIP Callers</string>
+    <string name="settings_cloud_block_voip_body">Internet-based numbers are mostly robocalls</string>
+    <string name="settings_cloud_block_tollfree_title">Block Toll-Free Callers</string>
+    <string name="settings_cloud_block_tollfree_body">Leave off if you expect bank or support callbacks</string>
+    <string name="settings_cloud_block_invalid_title">Block Invalid Numbers</string>
+    <string name="settings_cloud_block_invalid_body">Numbers the carrier says cannot exist</string>
+    <string name="settings_cloud_usage">%1$d of %2$d checks this month · %3$s credits used</string>
+    <string name="settings_cloud_usage_none">No cloud lookups yet this month</string>
+    <string name="settings_cloud_privacy">Each uncached lookup sends the phone number to Bolt Scraper and stores the answer on this device for 30 days.</string>
+
     <string name="settings_section_data">Data</string>
     <string name="settings_database_title">Spam database</string>
     <string name="settings_database_body">Version %1$s · %2$d numbers · %3$d prefixes · bundled offline</string>
@@ -164,7 +181,7 @@
     <string name="settings_reset_done">QuietShield has been reset</string>
     <string name="settings_section_about">About</string>
     <string name="settings_privacy_title">Privacy</string>
-    <string name="settings_privacy_body">Numbers are matched on this device. No number, contact or call history ever leaves your phone.</string>
+    <string name="settings_privacy_body">Numbers are matched on this device. Contacts and call history never leave your phone. Only when a build has an API key and the cloud section above is on is the caller\'s number sent for a line-type check — and the answer is cached for 30 days.</string>
     <string name="settings_version">QuietShield %1$s</string>
     <string name="settings_sample_data_note">The bundled spam database ships with sample entries so the app works offline out of the box.</string>
 
@@ -188,6 +205,9 @@
     <string name="reason_burst">Calling you repeatedly</string>
     <string name="reason_protection_off">Protection is off</string>
     <string name="reason_filters_off">Category filter is turned off</string>
+    <string name="reason_cloud_invalid">Number is not a valid line</string>
+    <string name="reason_cloud_voip">VOIP line (cloud lookup)</string>
+    <string name="reason_cloud_toll_free">Toll-free number (cloud lookup)</string>
 
     <!-- Spam categories -->
     <string name="category_loan_scam">Loan Scam</string>
@@ -199,6 +219,14 @@
     <string name="category_spoofed">Spoofed Number</string>
     <string name="category_international">International</string>
     <string name="category_unknown">Unknown</string>
+
+    <!-- Phase X line types -->
+    <string name="line_type_mobile">Mobile</string>
+    <string name="line_type_fixed">Fixed line</string>
+    <string name="line_type_voip">VOIP</string>
+    <string name="line_type_toll_free">Toll-free</string>
+    <string name="line_type_invalid">Invalid</string>
+    <string name="line_type_unknown">Unknown line</string>
 
     <!-- Notifications -->
     <string name="notif_channel_blocks_name">Blocked calls</string>

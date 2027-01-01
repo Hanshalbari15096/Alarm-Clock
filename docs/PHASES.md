@@ -47,8 +47,10 @@ The original ten-week plan, mapped against the code in this repository.
   the blocklist and keeps the log entry, so a false positive is fixed in one tap.
 * **Silent logging:** the block notification uses an `IMPORTANCE_MIN` channel with sound
   and vibration disabled; it deep-links straight to the caller report.
-* **Privacy-first:** no `INTERNET` permission in the manifest at all — on-device matching
-  is a structural guarantee, not a promise. Backup exclusions keep the log off cloud sync.
+* **Privacy-first:** for Phases 1–5 the manifest declared no `INTERNET` permission at
+  all — on-device matching was a structural guarantee, not a promise. (Phase X adds the
+  permission for one opt-in lookup; see the row below and `docs/PRIVACY.md`.)
+  Backup exclusions keep the log off cloud sync.
 * **Reason transparency:** every screen shows the exact signals and their point values,
   so the user can see *why* a call was dropped.
 
@@ -62,6 +64,28 @@ The original ten-week plan, mapped against the code in this repository.
 * Remaining human steps: build with the Android SDK, run the device matrix, sign, and
   publish to an internal testing track first.
 
+## Phase X — Bolt Scraper API & line-type filtering  ✅ built
+
+* **Key handling:** `local.properties` → `buildConfigField` → `BuildConfig.BOLTSCRAPER_API_KEY`.
+  No key literal anywhere in the source tree; `verify_project.py` fails the build checks
+  if one appears. `android/local.properties.example` documents the two properties and
+  the real file is git-ignored.
+* **Two-stage screening:** the local engine answers blocked calls instantly; only calls
+  that would ring wait for a line-type lookup — Room cache (30 days, 0 credits) first,
+  then `POST /api/v1/phone/validate` with a 1,000 ms OkHttp cap inside a 1,500 ms outer
+  budget. `AtomicBoolean` guarantees exactly one `respondToCall`.
+* **Fail-safe:** timeout, offline, non-2xx, bad JSON or a missing key all collapse to
+  `null`, and `null` means the call rings.
+* **Line-type policy:** `blockInvalidNumbers` (on), `blockVoipCalls` (on),
+  `blockTollFreeCalls` (off) — explicit switches that bypass the sensitivity slider;
+  the chosen action (hang up / silence / warn) still applies.
+* **UI:** three switches + a live monthly counter in Settings ("12 of 10,000 checks this
+  month · 1.2 credits"), and the Caller Report shows the line type and carrier from the
+  cached answer.
+* **Tests:** `LineTypePolicyTest` covers every parser spelling, every switch and the
+  bypass-the-threshold rule on the JVM; the Phase X contract (timeout cap, TTL, defaults,
+  permission, fail-safe paths, no committed key) is checked by `verify_project.py`.
+
 ## Deliberate deviations from the plan
 
 | Plan said | Built instead | Why |
@@ -69,4 +93,5 @@ The original ten-week plan, mapped against the code in this repository.
 | Jetpack Compose **or** Flutter/RN | Kotlin + Compose | One language for the engine and the UI; no bridge to keep in sync. |
 | Room/SQLite for the spam database | JSON asset parsed into memory | A few kilobytes fit in memory; parsing once per process avoids KSP in the build and keeps the decision path allocation-light. Room remains a drop-in later for the call log only. |
 | Warning banner on the call screen | Silent notification + normal ring | Android exposes no hook for third-party UI on the system call screen; pretending otherwise would be a broken feature. |
-| Cloud reputation lookup in the pipeline | Deferred to a post-verdict cache | The 5-second `CallScreeningService` budget must never depend on a network round-trip. |
+| Cloud reputation lookup in the pipeline | Deferred to a post-verdict cache (Phase 5) | The 5-second `CallScreeningService` budget must never depend on a network round-trip. |
+| Phase 5 said tier 3 stays off the call path | Phase X adds a bounded line-type lookup for calls that would otherwise ring | The user's Phase X spec asks for exactly that; it is safe only because the local verdict is computed first, the network step is capped at 1.5 s, and every failure lets the call ring. A full reputation feed still follows the deferred pattern. |

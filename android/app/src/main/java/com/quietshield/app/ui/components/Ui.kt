@@ -49,17 +49,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.quietshield.app.R
 import com.quietshield.app.data.CallLogEntry
+import com.quietshield.app.engine.LineType
 import com.quietshield.app.engine.Verdict
 import com.quietshield.app.ui.clockTime
+import com.quietshield.app.ui.lineTypeLabel
 import com.quietshield.app.ui.pillColors
 import com.quietshield.app.ui.riskColor
 import com.quietshield.app.ui.theme.CardWhite
 import com.quietshield.app.ui.theme.Green
 import com.quietshield.app.ui.theme.Hairline
+import com.quietshield.app.ui.theme.Indigo
 import com.quietshield.app.ui.theme.Ink
 import com.quietshield.app.ui.theme.InkFaint
 import com.quietshield.app.ui.theme.InkSoft
-import com.quietshield.app.ui.theme.Indigo
 import com.quietshield.app.ui.theme.Lavender
 import com.quietshield.app.ui.theme.TrackGrey
 import java.util.Locale
@@ -397,8 +399,13 @@ fun CallerRow(
                 fontWeight = FontWeight.SemiBold
             )
             Spacer(Modifier.height(2.dp))
+            val lineLabel = entry.lineType
+                ?.let { LineType.fromRaw(it) }
+                ?.takeIf { it != LineType.UNKNOWN }
+                ?.let { lineTypeLabel(it) }
             Text(
-                text = "$actionText · ${clockTime(entry.timestamp)}",
+                text = listOfNotNull(actionText, lineLabel, clockTime(entry.timestamp))
+                    .joinToString(" · "),
                 color = InkSoft,
                 fontSize = 12.sp
             )
