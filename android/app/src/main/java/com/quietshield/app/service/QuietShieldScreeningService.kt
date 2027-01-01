@@ -7,6 +7,10 @@ import android.telecom.CallScreeningService
 import android.telecom.CallScreeningService.CallResponse
 import com.quietshield.app.QuietShieldApplication
 import com.quietshield.app.data.CallLogEntry
+import com.quietshield.app.engine.CloudLine
+import com.quietshield.app.engine.DecisionSource
+import com.quietshield.app.engine.GuardSettings
+import com.quietshield.app.engine.LineTypePolicy
 import com.quietshield.app.engine.PhoneNumber
 import com.quietshield.app.engine.Reason
 import com.quietshield.app.engine.ReasonCode
@@ -15,8 +19,11 @@ import com.quietshield.app.engine.ScreeningResult
 import com.quietshield.app.engine.SpamEngine
 import com.quietshield.app.engine.Verdict
 import com.quietshield.app.engine.VerificationStatus
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import java.time.LocalTime
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Where spam actually stops ringing.
@@ -25,10 +32,18 @@ import java.util.UUID
  * ringtone starts. We answer with a [CallResponse] that either rejects the call
  * outright (`setDisallowCall(true)` + `setRejectCall(true)`) or leaves it alone.
  *
- * Two invariants:
- *  - `respondToCall` is always called exactly once, as fast as possible
- *    (Android gives us 5 seconds; we typically answer in single-digit ms).
- *  - Any failure fails *open*: an exception means the call rings normally.
+ * Screening runs in two stages:
+ *
+ *  1. **Local (synchronous).** Rules, allow/block lists, the offline database and
+ *     heuristics. Anything this stage blocks is answered immediately, so known
+ *     spam is still rejected with zero ringing and zero latency.
+ *  2. **Phase X (only for calls that would otherwise ring).** A 30-day Room cache
+ *     first, then a network lookup capped at 1,000 ms. An
+ *     unknown number may therefore ring up to ~1.5 s late, and never later: every
+ *     failure path answers with the stage-1 verdict.
+ *
+ * Invariants: `respondToCall` is invoked exactly once per call (guarded by an
+ * [AtomicBoolean] per call), and any exception fails *open* — the call rings.
  */
 class QuietShieldScreeningService : CallScreeningService() {
 
@@ -37,40 +52,85 @@ class QuietShieldScreeningService : CallScreeningService() {
 
     override fun onScreenCall(callDetails: Call.Details) {
         val startedAt = SystemClock.elapsedRealtime()
-        var outcome: ScreeningResult? = null
+        val responded = AtomicBoolean(false)
         val rawNumber: String? = callDetails.handle?.schemeSpecificPart
+        val displayName: String? = callDetails.callerDisplayName?.toString()
 
-        try {
-            if (callDetails.callDirection == Call.Details.DIRECTION_INCOMING) {
-                val digits = PhoneNumber.digits(rawNumber)
-                if (digits.length >= MIN_DIGITS_TO_SCREEN && digits !in EMERGENCY_NUMBERS) {
-                    outcome = evaluate(callDetails, rawNumber)
-                }
+        fun respond(result: ScreeningResult, cloud: CloudLine?) {
+            if (!responded.compareAndSet(false, true)) return
+            try {
+                respondToCall(callDetails, responseFor(result))
+            } catch (t: Throwable) {
+                // Nothing useful to do: the platform falls back to its own handling.
             }
-        } catch (t: Throwable) {
-            outcome = null
-        }
-
-        val result = outcome ?: allowResult()
-        try {
-            respondToCall(callDetails, responseFor(result))
-        } catch (t: Throwable) {
-            // Nothing useful to do: the platform will fall back to its own handling.
-        }
-
-        if (outcome != null) {
             val latencyMs = SystemClock.elapsedRealtime() - startedAt
             try {
                 app.backgroundExecutor.execute {
-                    record(rawNumber, callDetails.callerDisplayName?.toString(), result, latencyMs)
+                    record(rawNumber, displayName, result, cloud, latencyMs)
                 }
             } catch (t: Throwable) {
                 // Rejected execution during shutdown only.
             }
         }
+
+        // ---- Stage 1: local rules, answered synchronously --------------------
+        val digits = PhoneNumber.digits(rawNumber)
+        val screenable = callDetails.callDirection == Call.Details.DIRECTION_INCOMING &&
+            digits.length >= MIN_DIGITS_TO_SCREEN &&
+            digits !in EMERGENCY_NUMBERS
+
+        val local: ScreeningResult? = if (screenable) {
+            try {
+                evaluateLocal(callDetails, rawNumber)
+            } catch (t: Throwable) {
+                null
+            }
+        } else {
+            null
+        }
+
+        if (local == null) {
+            respond(allowResult(), null)
+            return
+        }
+        if (local.verdict != Verdict.ALLOW || local.warned) {
+            respond(local, null)
+            return
+        }
+
+        // ---- Stage 2: Phase X, only for calls that would ring ---------------
+        // Trusted callers are answered from local evidence alone: a saved contact
+        // or an allowlisted number must never be turned into a rejection by a
+        // line-type switch (and never has its number sent anywhere).
+        val trusted = local.source == DecisionSource.CONTACT ||
+            local.source == DecisionSource.ALLOWLIST ||
+            local.reasons.any { it.code == ReasonCode.VERIFICATION_PASSED }
+        if (trusted) {
+            respond(local, null)
+            return
+        }
+
+        val settings = app.settings.current
+        val cloudUsable = settings.protectionEnabled && settings.cloudLookupEnabled && app.boltClient.isConfigured
+        if (!cloudUsable) {
+            respond(local, null)
+            return
+        }
+
+        app.cloudScope.launch {
+            val cloud: CloudLine? = try {
+                withTimeoutOrNull(CLOUD_BUDGET_MS) {
+                    app.cloudLookup.lookup(rawNumber, countryIso(settings))
+                }
+            } catch (t: Throwable) {
+                null
+            }
+            val overridden = cloud?.let { LineTypePolicy.evaluate(it, settings) }
+            respond(overridden ?: local, cloud)
+        }
     }
 
-    private fun evaluate(callDetails: Call.Details, rawNumber: String?): ScreeningResult {
+    private fun evaluateLocal(callDetails: Call.Details, rawNumber: String?): ScreeningResult {
         val settings = app.settings.current
         val hour = LocalTime.now().hour
         val quietNow = settings.quietHoursEnabled &&
@@ -132,6 +192,7 @@ class QuietShieldScreeningService : CallScreeningService() {
         rawNumber: String?,
         displayName: String?,
         result: ScreeningResult,
+        cloud: CloudLine?,
         latencyMs: Long
     ) {
         val entry = CallLogEntry(
@@ -147,6 +208,8 @@ class QuietShieldScreeningService : CallScreeningService() {
             source = result.source,
             reportCount = result.reportCount,
             location = result.location,
+            lineType = cloud?.lineType?.name,
+            carrier = cloud?.carrier,
             timestamp = System.currentTimeMillis(),
             latencyMs = latencyMs
         )
@@ -162,10 +225,32 @@ class QuietShieldScreeningService : CallScreeningService() {
         reasons = listOf(Reason(ReasonCode.PROTECTION_OFF))
     )
 
+    /** Best-effort ISO country for the API call, from the user's own number. */
+    private fun countryIso(settings: GuardSettings): String {
+        val code = PhoneNumber.countryCode(settings.ownNumber)
+        return ISO_BY_DIAL_CODE[code] ?: DEFAULT_ISO
+    }
+
     companion object {
         /** Anything shorter than this is a service code or an emergency number. */
         private const val MIN_DIGITS_TO_SCREEN = 4
         private const val REPEAT_WINDOW_MS = 3L * 60L * 1000L
+
+        /**
+         * Outer guard around the whole Phase X step. BoltScraperClient caps the
+         * HTTP call itself at 1,000 ms; this catches a pathological slowdown
+         * (cache contention, thread starvation) so we never approach Android's
+         * 5 second limit.
+         */
+        private const val CLOUD_BUDGET_MS = 1_500L
+
+        private const val DEFAULT_ISO = "IN"
+
+        private val ISO_BY_DIAL_CODE = mapOf(
+            "91" to "IN", "1" to "US", "44" to "GB", "61" to "AU",
+            "65" to "SG", "971" to "AE", "27" to "ZA", "234" to "NG",
+            "254" to "KE", "92" to "PK", "880" to "BD", "94" to "LK"
+        )
 
         /** Never touch emergency numbers, whatever the rules say. */
         private val EMERGENCY_NUMBERS = setOf("112", "911", "108", "100", "101", "102", "999", "000")

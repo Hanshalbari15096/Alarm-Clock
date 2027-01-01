@@ -22,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CallEnd
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -51,25 +52,28 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.quietshield.app.QuietShieldApplication
 import com.quietshield.app.R
+import com.quietshield.app.engine.LineType
 import com.quietshield.app.engine.Reason
 import com.quietshield.app.engine.Verdict
 import com.quietshield.app.ui.categoryColors
 import com.quietshield.app.ui.categoryLabel
 import com.quietshield.app.ui.clockTime
-import com.quietshield.app.ui.reasonLabel
-import com.quietshield.app.ui.relativeTime
-import com.quietshield.app.ui.riskColor
-import com.quietshield.app.ui.riskHeadline
 import com.quietshield.app.ui.components.AppCard
 import com.quietshield.app.ui.components.RiskPill
 import com.quietshield.app.ui.components.ScoreRing
 import com.quietshield.app.ui.components.TopBarDark
+import com.quietshield.app.ui.lineTypeColors
+import com.quietshield.app.ui.lineTypeLabel
+import com.quietshield.app.ui.reasonLabel
+import com.quietshield.app.ui.relativeTime
+import com.quietshield.app.ui.riskColor
+import com.quietshield.app.ui.riskHeadline
 import com.quietshield.app.ui.theme.Green
 import com.quietshield.app.ui.theme.GreenDeep
 import com.quietshield.app.ui.theme.Hairline
+import com.quietshield.app.ui.theme.Indigo
 import com.quietshield.app.ui.theme.Ink
 import com.quietshield.app.ui.theme.InkSoft
-import com.quietshield.app.ui.theme.Indigo
 import com.quietshield.app.ui.theme.Lavender
 
 @Composable
@@ -252,6 +256,19 @@ fun CallerReportScreen(
                     value = verdictBody(current.verdict, current.warned),
                     accent = riskColor(current.riskScore)
                 )
+
+                // Phase X: what the line database said about this number.
+                val lineType = current.lineType?.let { LineType.fromRaw(it) }
+                if (lineType != null && lineType != LineType.UNKNOWN) {
+                    Spacer(Modifier.height(12.dp))
+                    TimelineRow(
+                        icon = Icons.Filled.Public,
+                        title = stringResource(R.string.report_line_type),
+                        value = listOfNotNull(lineTypeLabel(lineType), current.carrier)
+                            .joinToString(" · "),
+                        accent = lineTypeColors(lineType).second
+                    )
+                }
 
                 if (current.reasons.isNotEmpty()) {
                     Spacer(Modifier.height(16.dp))

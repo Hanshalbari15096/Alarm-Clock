@@ -21,7 +21,13 @@ Checklist before submitting:
 - [ ] A privacy policy URL is live and matches `docs/PRIVACY.md`.
 - [ ] The store listing describes call screening as the core function — this is the
       "core functionality" justification Google expects for a sensitive role.
-- [ ] Data safety form: no data collected, no data shared, no data transmitted.
+- [ ] Data safety form: **Phone number** declared as *collected → shared with Bolt
+      Scraper for app functionality, ephemeral, not linked to the user*, **only** if the
+      shipped build has a `BOLTSCRAPER_API_KEY`. Everything else is "not collected and
+      not shared": no contacts, no call history, no location, no identifiers. A build
+      without a key must answer "no data shared" and say so in the listing.
+- [ ] If cloud lookup ships enabled, `INTERNET` is justified in the manifest as the
+      Phase X line-type lookup, and `docs/PRIVACY.md` is linked from the listing.
 - [ ] Prominent disclosure uses plain language and is not buried in settings only.
 
 ## Reviewer demo notes
@@ -52,12 +58,21 @@ Give the reviewer a path that works without a second phone:
 | WhatsApp / Signal call | Not screened (documented limitation, not a bug) |
 | OEMs known to restrict the role | App detects it and shows the "role unavailable" explanation instead of failing silently |
 | Voicemail fallback in *Silence* mode | Caller reaches voicemail, phone stays silent |
+| **Phase X** — unknown number, then the same number 1 minute later | First call may wait up to ~1.5 s for a lookup; the second is instant and the cache counter does not move |
+| **Phase X** — airplane mode, unknown number | Rings within 1 s (the lookup fails and the call is allowed) |
+| **Phase X** — known toll-free number, "Block Toll-Free" on | Hung up before the first ring; the report shows *Toll-free* and the carrier |
+| **Phase X** — VOIP number, "Block VoIP" off | Rings normally; the report still shows *VOIP* and the carrier |
+| **Phase X** — build without `BOLTSCRAPER_API_KEY` | Settings shows "No API key in this build"; no network request is made |
+| **Phase X** — 200 cached lookups | Credit counter reads 20.0 credits; nothing exceeds the 10,000 free checks |
 
 ## Release checklist
 
-- [ ] `./gradlew :app:testDebugUnitTest` green (engine + number parsing).
+- [ ] `./gradlew :app:testDebugUnitTest` green (engine, number parsing, `LineTypePolicy`).
 - [ ] `./verify.sh` green (resources, packages, vectors, prototype parity).
 - [ ] Version bumped in `app/build.gradle.kts` and `SettingsScreen.kt` (`APP_VERSION`).
 - [ ] Proguard/R8 enabled and a release build smoke-tested on a physical device.
 - [ ] Signed with an upload key (never commit the keystore — `.gitignore` covers it).
+- [ ] `local.properties` has the real key, is **not** in `git status`, and the release
+      build's `BuildConfig.BOLTSCRAPER_API_KEY` points at a key you are willing to
+      rotate — see "What leaves the device" in `docs/PRIVACY.md` for why.
 - [ ] Store listing screenshots come from a real device, not the prototype.

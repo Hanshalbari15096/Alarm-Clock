@@ -327,8 +327,138 @@ def main() -> int:
         if needle not in app_gradle:
             report.error(f"app/build.gradle.kts is missing '{needle}'")
 
+    # ---- Phase X ----------------------------------------------------------
+    check_phase_x(report, kotlin_files)
+
     report.ok(f"{len(kotlin_files)} Kotlin files, {len(resources.get('string', set()))} strings")
     return finish(report)
+
+
+# ---------------------------------------------------------------------------
+# Phase X: Bolt Scraper line-type lookup
+# ---------------------------------------------------------------------------
+
+API_KEY_PATTERN = re.compile(r"bs_[A-Za-z0-9]{16,}")
+TIMEOUT_CAP_MS = 1_000
+
+
+def check_phase_x(report: Report, kotlin_files: list[Path]) -> None:
+    """Guards the Phase X invariants that are easy to break by accident.
+
+    The expensive failure mode here is a call that rings *late*, so the timeout
+    cap, the fail-safe direction and the "key never enters the source tree"
+    rule are all checked mechanically.
+    """
+    app_gradle = (ROOT / "app" / "build.gradle.kts").read_text(encoding="utf-8")
+    sources = {path: path.read_text(encoding="utf-8") for path in kotlin_files}
+
+    def source(name: str) -> str | None:
+        return next((text for path, text in sources.items() if path.name == name), None)
+
+    # ---- 1. the key comes from local.properties, not from source ----------
+    for needle in ("BOLTSCRAPER_API_KEY", "BOLTSCRAPER_ENDPOINT", "buildConfigField", "buildConfig = true"):
+        if needle not in app_gradle:
+            report.error(f"app/build.gradle.kts is missing '{needle}'")
+    if "local.properties" not in app_gradle:
+        report.error("app/build.gradle.kts does not read local.properties")
+
+    everything = "\n".join([app_gradle, *(sources.values())])
+    if "BuildConfig.BOLTSCRAPER_API_KEY" not in everything:
+        report.error("no Kotlin source reads BuildConfig.BOLTSCRAPER_API_KEY")
+
+    gitignore = (ROOT.parent / ".gitignore").read_text(encoding="utf-8")
+    if "android/local.properties" not in gitignore:
+        report.error(".gitignore must keep android/local.properties out of git")
+    if not (ROOT / "local.properties.example").exists():
+        report.error("android/local.properties.example is missing")
+
+    for path, text in sources.items():
+        if API_KEY_PATTERN.search(text):
+            report.error(f"{path.relative_to(ROOT)} contains what looks like a real API key")
+    if API_KEY_PATTERN.search(app_gradle):
+        report.error("app/build.gradle.kts contains what looks like a real API key")
+
+    # ---- 2. the timeout cap ----------------------------------------------
+    client = source("BoltScraperClient.kt")
+    if client is None:
+        report.error("data/cloud/BoltScraperClient.kt is missing")
+    else:
+        match = re.search(r"const val TIMEOUT_MS\s*=\s*([0-9_]+)L", client)
+        if match is None:
+            report.error("BoltScraperClient.kt must declare 'const val TIMEOUT_MS'")
+        else:
+            timeout = int(match.group(1).replace("_", ""))
+            if timeout > TIMEOUT_CAP_MS:
+                report.error(
+                    f"cloud timeout {timeout} ms exceeds the {TIMEOUT_CAP_MS} ms call-path cap"
+                )
+            else:
+                report.ok(f"cloud lookup timeout capped at {timeout} ms")
+        for call in ("connectTimeout", "readTimeout", "writeTimeout", "callTimeout"):
+            if call not in client:
+                report.error(f"BoltScraperClient.kt does not set {call}")
+        if "retryOnConnectionFailure(false)" not in client:
+            report.error("BoltScraperClient.kt must not retry: a retry doubles the call delay")
+
+    # ---- 3. cache TTL and skeleton ---------------------------------------
+    repo = source("CloudLookupRepository.kt")
+    if repo is None:
+        report.error("data/cloud/CloudLookupRepository.kt is missing")
+    else:
+        if not re.search(r"CACHE_TTL_MS\s*=\s*30L", repo):
+            report.error("CloudLookupRepository.kt must keep the 30-day cache TTL")
+        if "?: return null" not in repo:
+            report.error("CloudLookupRepository.kt must fail safe (return null) on errors")
+
+    dao = source("PhoneLookupDao.kt")
+    if dao is None:
+        report.error("data/local/PhoneLookupDao.kt is missing")
+    elif "phone_lookup_cache" not in dao:
+        report.error("PhoneLookupDao.kt must query the phone_lookup_cache table")
+
+    # ---- 4. permissions ---------------------------------------------------
+    manifest = MANIFEST.read_text(encoding="utf-8")
+    if "android.permission.INTERNET" not in manifest:
+        report.error("AndroidManifest.xml must declare INTERNET for the cloud lookup")
+
+    # ---- 5. switch defaults ----------------------------------------------
+    models = source("Models.kt") or ""
+    for declaration in (
+        "val cloudLookupEnabled: Boolean = true",
+        "val blockVoipCalls: Boolean = true",
+        "val blockTollFreeCalls: Boolean = false",
+        "val blockInvalidNumbers: Boolean = true",
+    ):
+        if declaration not in models:
+            report.error(f"Models.kt must declare '{declaration}'")
+
+    # ---- 6. the switches actually persist --------------------------------
+    settings_store = source("SettingsStore.kt") or ""
+    for field in ("cloudLookupEnabled", "blockVoipCalls", "blockTollFreeCalls", "blockInvalidNumbers"):
+        if settings_store.count(field) < 2:
+            report.error(f"SettingsStore.kt does not both save and load '{field}'")
+
+    # ---- 7. every enum value has a label and a branch --------------------
+    labels = source("Labels.kt") or ""
+    for enum_name in ("ReasonCode", "LineType"):
+        block = re.search(rf"enum class {enum_name}\s*\{{(.*?)\}}", models if enum_name == "ReasonCode" else (source("LineType.kt") or ""), re.S)
+        if block is None:
+            report.error(f"cannot find 'enum class {enum_name}' to cross-check labels")
+            continue
+        body = re.sub(r"//.*", "", block.group(1))
+        constants = [part.strip().split("(")[0].strip() for part in body.split(",")]
+        for constant in filter(None, constants):
+            if not constant.isidentifier():
+                continue
+            if f"{enum_name}.{constant} ->" not in (labels if enum_name == "LineType" else labels):
+                report.error(f"Labels.kt has no label for {enum_name}.{constant}")
+
+    # ---- 8. the service never blocks the screening thread on the network --
+    service = source("QuietShieldScreeningService.kt") or ""
+    if "withTimeoutOrNull" not in service:
+        report.error("QuietShieldScreeningService.kt must bound the cloud step with a timeout")
+    if "AtomicBoolean" not in service:
+        report.error("QuietShieldScreeningService.kt must answer the call exactly once")
 
 
 def finish(report: Report) -> int:

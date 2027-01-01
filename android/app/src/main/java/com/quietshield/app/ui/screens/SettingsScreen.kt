@@ -14,7 +14,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.Public
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -38,23 +42,26 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.quietshield.app.QuietShieldApplication
 import com.quietshield.app.R
+import com.quietshield.app.data.CreditStore
 import com.quietshield.app.engine.PhoneNumber
 import com.quietshield.app.ui.components.AppCard
 import com.quietshield.app.ui.components.DetailRow
 import com.quietshield.app.ui.components.RiskPill
 import com.quietshield.app.ui.components.SectionLabel
+import com.quietshield.app.ui.components.ToggleRow
 import com.quietshield.app.ui.components.TopBarDark
 import com.quietshield.app.ui.theme.GreenDeep
 import com.quietshield.app.ui.theme.GreenSoft
 import com.quietshield.app.ui.theme.Hairline
+import com.quietshield.app.ui.theme.Indigo
 import com.quietshield.app.ui.theme.Ink
 import com.quietshield.app.ui.theme.InkSoft
-import com.quietshield.app.ui.theme.Indigo
 import com.quietshield.app.ui.theme.Red
+import java.util.Locale
 
 private enum class NumberList { BLOCK, ALLOW }
 
-private const val APP_VERSION = "1.0.0"
+private const val APP_VERSION = "1.1.0"
 
 @Composable
 fun SettingsScreen(
@@ -67,8 +74,10 @@ fun SettingsScreen(
     onRequestNotifications: () -> Unit
 ) {
     val context = LocalContext.current
+    val settings by app.settings.settings.collectAsStateWithLifecycle()
     val blocklist by app.settings.blocklist.collectAsStateWithLifecycle()
     val allowlist by app.settings.allowlist.collectAsStateWithLifecycle()
+    val callsThisMonth by app.credits.callsThisPeriod.collectAsStateWithLifecycle(initialValue = 0)
 
     var addTo by remember { mutableStateOf<NumberList?>(null) }
     var draft by remember { mutableStateOf("") }
@@ -133,7 +142,97 @@ fun SettingsScreen(
 
             Spacer(Modifier.height(22.dp))
 
-            // ---- Data ------------------------------------------------------
+            // ---- Phase X: cloud line-type lookup ----------------------------
+            SectionLabel(stringResource(R.string.settings_section_cloud))
+            Spacer(Modifier.height(8.dp))
+            AppCard {
+                ToggleRow(
+                    title = stringResource(R.string.settings_cloud_master_title),
+                    body = stringResource(R.string.settings_cloud_master_body),
+                    checked = settings.cloudLookupEnabled,
+                    onCheckedChange = { on ->
+                        app.settings.update { it.copy(cloudLookupEnabled = on) }
+                    },
+                    icon = Icons.Filled.Public,
+                    showDivider = true
+                )
+                Text(
+                    text = stringResource(
+                        if (app.boltClient.isConfigured) {
+                            R.string.settings_cloud_key_present
+                        } else {
+                            R.string.settings_cloud_key_missing
+                        }
+                    ),
+                    color = if (app.boltClient.isConfigured) GreenDeep else Red,
+                    fontSize = 11.sp,
+                    lineHeight = 15.sp
+                )
+                Spacer(Modifier.height(6.dp))
+                HorizontalDivider(color = Hairline)
+                ToggleRow(
+                    title = stringResource(R.string.settings_cloud_block_voip_title),
+                    body = stringResource(R.string.settings_cloud_block_voip_body),
+                    checked = settings.blockVoipCalls,
+                    onCheckedChange = { on ->
+                        app.settings.update { it.copy(blockVoipCalls = on) }
+                    },
+                    icon = Icons.Filled.Phone,
+                    showDivider = true
+                )
+                ToggleRow(
+                    title = stringResource(R.string.settings_cloud_block_tollfree_title),
+                    body = stringResource(R.string.settings_cloud_block_tollfree_body),
+                    checked = settings.blockTollFreeCalls,
+                    onCheckedChange = { on ->
+                        app.settings.update { it.copy(blockTollFreeCalls = on) }
+                    },
+                    icon = Icons.Filled.Call,
+                    showDivider = true
+                )
+                ToggleRow(
+                    title = stringResource(R.string.settings_cloud_block_invalid_title),
+                    body = stringResource(R.string.settings_cloud_block_invalid_body),
+                    checked = settings.blockInvalidNumbers,
+                    onCheckedChange = { on ->
+                        app.settings.update { it.copy(blockInvalidNumbers = on) }
+                    },
+                    icon = Icons.Filled.Warning
+                )
+                Spacer(Modifier.height(8.dp))
+                HorizontalDivider(color = Hairline)
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = if (callsThisMonth == 0) {
+                        stringResource(R.string.settings_cloud_usage_none)
+                    } else {
+                        stringResource(
+                            R.string.settings_cloud_usage,
+                            callsThisMonth,
+                            CreditStore.FREE_CHECKS_PER_PERIOD,
+                            String.format(
+                                Locale.getDefault(),
+                                "%.1f",
+                                callsThisMonth * CreditStore.CREDITS_PER_CHECK
+                            )
+                        )
+                    },
+                    color = Ink,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = stringResource(R.string.settings_cloud_privacy),
+                    color = InkSoft,
+                    fontSize = 11.sp,
+                    lineHeight = 15.sp
+                )
+            }
+
+            Spacer(Modifier.height(20.dp))
+
+            // ---- Data -------------------------------------------------------
             SectionLabel(stringResource(R.string.settings_section_data))
             Spacer(Modifier.height(8.dp))
             AppCard {

@@ -1,0 +1,14 @@
+# Copy this file to local.properties and fill in your own values.
+# local.properties is git-ignored: never commit the real key.
+#
+# Android Studio writes sdk.dir here automatically on first sync.
+
+# sdk.dir=/Users/you/Library/Android/sdk
+
+# Bolt Scraper API key (Phase X). Leave it out and QuietShield runs fully
+# offline: no cloud lookups, no INTERNET traffic, local engine only.
+BOLTSCRAPER_API_KEY=bs_YOUR_API_KEY
+
+# Optional: override the endpoint. Point this at your own backend proxy in
+# production so the API key never ships inside the APK.
+# BOLTSCRAPER_ENDPOINT=https://boltscraper.com/api/v1/phone/validate

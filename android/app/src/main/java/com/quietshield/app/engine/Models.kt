@@ -31,7 +31,7 @@ enum class SpamCategory {
 }
 
 /** Where a verdict came from — shown in the caller report so decisions are auditable. */
-enum class DecisionSource { CONTACT, ALLOWLIST, BLOCKLIST, DATABASE, HEURISTICS, DISABLED }
+enum class DecisionSource { CONTACT, ALLOWLIST, BLOCKLIST, DATABASE, HEURISTICS, CLOUD, DISABLED }
 
 /** Every signal the engine can record, so the UI can explain a verdict in plain words. */
 enum class ReasonCode {
@@ -52,7 +52,10 @@ enum class ReasonCode {
     BURST,
     QUIET_HOURS,
     FILTERED_CATEGORY,
-    PROTECTION_OFF
+    PROTECTION_OFF,
+    CLOUD_INVALID,
+    CLOUD_VOIP,
+    CLOUD_TOLL_FREE
 }
 
 /**
@@ -135,7 +138,12 @@ data class GuardSettings(
     val quietHoursStart: Int = 22,
     val quietHoursEnd: Int = 7,
     val allowRepeatCallers: Boolean = true,
-    val ownNumber: String = ""
+    val ownNumber: String = "",
+    /** Phase X master switch. Inert unless an API key was baked in at build time. */
+    val cloudLookupEnabled: Boolean = true,
+    val blockVoipCalls: Boolean = true,
+    val blockTollFreeCalls: Boolean = false,
+    val blockInvalidNumbers: Boolean = true
 )
 
 /** Everything the engine needs to score one call. No Android types, no I/O. */

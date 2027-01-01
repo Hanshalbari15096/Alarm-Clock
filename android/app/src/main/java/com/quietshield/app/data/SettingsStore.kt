@@ -44,6 +44,10 @@ class SettingsStore(context: Context) {
             .putInt(KEY_QUIET_END, settings.quietHoursEnd)
             .putBoolean(KEY_REPEAT_CALLERS, settings.allowRepeatCallers)
             .putString(KEY_OWN_NUMBER, settings.ownNumber)
+            .putBoolean(KEY_CLOUD_ENABLED, settings.cloudLookupEnabled)
+            .putBoolean(KEY_BLOCK_VOIP, settings.blockVoipCalls)
+            .putBoolean(KEY_BLOCK_TOLL_FREE, settings.blockTollFreeCalls)
+            .putBoolean(KEY_BLOCK_INVALID, settings.blockInvalidNumbers)
             .apply()
         _settings.value = settings
     }
@@ -104,7 +108,11 @@ class SettingsStore(context: Context) {
             quietHoursStart = prefs.getInt(KEY_QUIET_START, defaults.quietHoursStart).coerceIn(0, 23),
             quietHoursEnd = prefs.getInt(KEY_QUIET_END, defaults.quietHoursEnd).coerceIn(0, 23),
             allowRepeatCallers = prefs.getBoolean(KEY_REPEAT_CALLERS, defaults.allowRepeatCallers),
-            ownNumber = prefs.getString(KEY_OWN_NUMBER, defaults.ownNumber).orEmpty()
+            ownNumber = prefs.getString(KEY_OWN_NUMBER, defaults.ownNumber).orEmpty(),
+            cloudLookupEnabled = prefs.getBoolean(KEY_CLOUD_ENABLED, defaults.cloudLookupEnabled),
+            blockVoipCalls = prefs.getBoolean(KEY_BLOCK_VOIP, defaults.blockVoipCalls),
+            blockTollFreeCalls = prefs.getBoolean(KEY_BLOCK_TOLL_FREE, defaults.blockTollFreeCalls),
+            blockInvalidNumbers = prefs.getBoolean(KEY_BLOCK_INVALID, defaults.blockInvalidNumbers)
         )
     }
 
@@ -130,6 +138,10 @@ class SettingsStore(context: Context) {
         private const val KEY_QUIET_END = "quiet_end"
         private const val KEY_REPEAT_CALLERS = "allow_repeat_callers"
         private const val KEY_OWN_NUMBER = "own_number"
+        private const val KEY_CLOUD_ENABLED = "cloud_lookup_enabled"
+        private const val KEY_BLOCK_VOIP = "block_voip"
+        private const val KEY_BLOCK_TOLL_FREE = "block_toll_free"
+        private const val KEY_BLOCK_INVALID = "block_invalid"
         private const val KEY_BLOCKLIST = "blocklist"
         private const val KEY_ALLOWLIST = "allowlist"
         private const val MIN_NUMBER_LENGTH = 4
